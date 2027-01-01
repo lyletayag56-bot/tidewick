@@ -64,3 +64,16 @@ Why: v1 rendered at 28% of pixels on 2x screens, flat clay surfaces, pink haze. 
 - A Keeper in weak gear counts as wearing 70% of the best-dressed Keeper's (`LEND`), so swapping mid-voyage stays useful.
 - Weather per level: `weather()` in `src/render/env.js`. Storm palette up to Maelstrom; the Abyss runs teal, violet, red.
 - A wave longer than four and a half minutes turns on the lamp, so no fight can hang.
+
+# Version 3, "Nightfall" (in progress). Why and what
+The player called v2 generic and linked a clip of a tower-defence brawler they enjoy. What that clip has and v2 lacked: a close, high camera where the
+arena fills the screen; a dark world where effects glow; enemy paths lit on the ground; packed clusters of lively towers; big silhouettes and weapons;
+per-tower builds with slots and large numbers. We take the concepts only. Names, characters, maps, shapes, colours and icons stay our own.
+1. LOOK. Every map is night. The Great Lamp, lanterns, sea-glow and contraptions are the light. Warm lamps against cool Murk. Camera high and close.
+2. MAPS. Tight arenas: lanes of 40 to 50 m between tall walls, a court round the lamp, no empty squares.
+3. FEEL. Hit pauses, wide slashes, trails, blasts, splats; hordes in packs; launches; kill streaks; Murk pushed into deep water drowns. Shown numbers are ten times the internal ones.
+4. CAST. Bigger weapons and silhouettes, glowing parts; Murk have glowing veins and eyes.
+5. BUILDS. Sea-glass: each contraption type has three sockets; glass changes how it fights. Lamp gifts: pick one of three after each wave.
+6. DISPLAY. Chunky bars, painted icons baked from our own shapes, clear prompts.
+Work happens on the local branch `nightfall`; `main` and `gh-pages` get it only when finished.
+
