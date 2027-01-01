@@ -83,31 +83,31 @@ export function tower(p, w, o, st, t, dt, col) {
   p.reset(); const d = o.d, y = o.aim - o.yaw, rec = o.fire < 0.35 ? 1 - o.fire / 0.35 : 0, slow = o.frozen > 0 ? 0 : 1; p.tint = [col[0], col[1], col[2], 0]; p.fx = [o.flash * 0.5, o.frozen > 0 ? 1 : 0, 0, o.hype > 0 ? 0.5 : o.ink > 0 ? -0.35 : 0]; st.a = (st.a || 0) + dt * slow; const T = st.a;
   switch (o.id) {
     case 'breakwater': break;
-    case 'harpoon': p.r('yaw', 0, y, 0).r('pitch', -o.pitch).t('pitch', 0, 0, -0.18 * rec).r('bowL', 0, 0.35 * rec, 0).r('bowR', 0, -0.35 * rec, 0); if (o.fire < 0.7) p.s('bolt', 0.01); else p.t('bolt', 0, 0, -0.3 * (1 - min(1, (o.fire - 0.7) * 3))); break;
-    case 'scatter': p.r('yaw', 0, y, 0).t('pitch', 0, 0.05 * rec, -0.35 * rec).r('pitch', -0.16 * rec).r('wheelL', -rec * 0.8).r('wheelR', -rec * 0.8).t('yaw', 0, 0, 0); break;
+    case 'harpoon': p.r('yaw', 0, y, 0).r('pitch', -o.pitch).r('tail', 0.13 * sin(T * 1.6 + o.uid) - 0.25 * rec, 0.10 * sin(T * 1.1), 0).t('pitch', 0, 0, -0.18 * rec).r('bowL', 0, 0.35 * rec, 0).r('bowR', 0, -0.35 * rec, 0); if (o.fire < 0.7) p.s('bolt', 0.01); else p.t('bolt', 0, 0, -0.3 * (1 - min(1, (o.fire - 0.7) * 3))); break;
+    case 'scatter': p.r('yaw', 0, y, 0).s('pitch', 1 + 0.014 * sin(T * 2.1)).t('pitch', 0, 0.05 * rec, -0.35 * rec).r('pitch', -0.16 * rec).r('wheelL', -rec * 0.8).r('wheelR', -rec * 0.8).t('yaw', 0, 0, 0); break;
     case 'capstan': st.s = (st.s || 0) + dt * (0.4 + o.spin * 11) * slow; p.r('spin', 0, st.s, 0); for (let i = 0; i < 3; i++) { const a = i * 2.0944, q = (1 - o.spin) * (0.46 + 0.07 * sin(T * 1.7 + i * 2)); p.r('arm' + i, q * cos(a), 0, -q * sin(a)); } break;
     case 'prism': p.r('yaw', 0, y, 0).r('pitch', -o.pitch).r('lens', 0, 0, T * (1 + o.heat * 9)).s('lens', 1 + o.heat * 0.22); break;
-    case 'mortar': p.r('yaw', 0, y, 0).r('pitch', 0.42 + 0.14 * rec).t('pitch', 0, -0.2 * rec, 0).s('pitch', 1 + 0.08 * rec, 1 - 0.12 * rec, 1 + 0.08 * rec); break;
+    case 'mortar': p.r('yaw', 0, y, 0).s('pitch', 1 + 0.014 * sin(T * 2.4), 1 - 0.014 * sin(T * 2.4), 1 + 0.014 * sin(T * 2.4)).r('pitch', 0.42 + 0.14 * rec).t('pitch', 0, -0.2 * rec, 0).s('pitch', 1 + 0.08 * rec, 1 - 0.12 * rec, 1 + 0.08 * rec); break;
     case 'hearth': p.s('flame', 1 + 0.08 * sin(T * 9) + 0.05 * sin(T * 13), 1 + 0.16 * sin(T * 7.3), 1 + 0.08 * sin(T * 11)).r('ring', 0, T * 0.9, 0).t('ring', 0, 0.06 * sin(T * 2), 0); break;
     case 'glare': { const q = o.fire < 0.8 ? 1 - o.fire / 0.8 : 0, rd = o.cd <= 0 ? 0.12 + 0.05 * sin(T * 3) : 0; for (let i = 0; i < 6; i++) { const a = i * PI / 3; p.r('p' + i, -cos(a) * (q * 1.3 + rd), 0, sin(a) * (q * 1.3 + rd)); } p.s('core', 0.6 + (o.cd <= 0 ? 0.45 : 0) + q); break; }
     case 'eelcoil': p.r('eel', 0, T * (1.6 + rec * 9), 0).s('top', 1 + rec * 0.3 + 0.03 * sin(T * 11)); break;
     case 'bubble': p.r('bell', sin(T * 1.5) * 0.07, 0, cos(T * 1.2) * 0.07).s('bell', 1 + rec * 0.14, 1 - rec * 0.1, 1 + rec * 0.14); break;
     case 'geyser': p.r('valve', 0, T * 0.8 + rec * 6, 0).t('grate', 0, rec * 0.35, 0); break;
-    case 'minnow': p.r('yaw', 0, y, 0).r('pitch', -0.45 + 0.2 * rec).t('pitch', 0, 0, -0.14 * rec); break;
+    case 'minnow': p.r('yaw', 0, y, 0).r('fishL', 0, 0.16 * sin(T * 4.3), 0).r('fishR', 0, 0.16 * sin(T * 4.3 + 2), 0).r('pitch', -0.45 + 0.2 * rec).t('pitch', 0, 0, -0.14 * rec); break;
     case 'pinwheel': st.s = (st.s || 0) + dt * (2.5 + (o.target ? 16 : 0)) * slow; p.r('yaw', 0, y, 0).r('spin', 0, 0, st.s); break;
     case 'bellows': { const q = o.fire < 0.3 ? o.fire / 0.3 : max(0, 1 - (o.fire - 0.3) / 1.6), op = o.fire < 0.3 ? 1 - q : 1 - q; p.r('yaw', 0, y, 0).r('lid', 0.24 - 0.42 * (1 - op)); break; }
     case 'chime': p.r('ch', sin(T * 1.8) * 0.05, T * 0.35, cos(T * 1.5) * 0.05).r('vane', 0, sin(T * 0.4) * 1.2 + sin(T * 1.1) * 0.3, 0); break;
     case 'kitepost': p.r('reel', T * (o.target ? 7 : 0.8)); break;
     case 'keg': { const q = o.cd > 0 ? 1 - o.cd / d.cd : 1; p.s('keg', q < 0.45 ? 0.01 : kf((q - 0.45) / 0.55, [[0, 0.05], [0.7, 1.08], [1, 1]])).r('keg', 0, 0, o.cd <= 0 ? sin(T * 9) * 0.008 : 0); break; }
     case 'snare': { const q = o.fire < 2.6 ? 0.02 : min(1, (o.fire - 2.6) / 1.2); p.s('net', q, 0.4 + 0.6 * q, q).s('post', 1, o.cd <= 0 ? 0.55 : 1, 1); break; }
-    case 'swivel': case 'gunner': p.r('yaw', 0, y, 0).r('pitch', -o.pitch - 0.10 * rec).t('pitch', 0, o.id === 'gunner' ? 0.03 * sin(T * 2) : 0, -0.16 * rec); break;
-    case 'spotter': p.r('head', 0, sin(T * 0.5) * 1.9 + sin(T * 0.17) * 1.4, 0); break;
-    case 'locker': { const op = o.mates && o.fire < 1 ? 1 - o.fire : 0; p.r('lid', -0.16 - 0.05 * sin(T * 1.4) - 0.9 * op); break; }
+    case 'swivel': case 'gunner': p.r('yaw', 0, y, 0).t('yaw', 0, o.id === 'gunner' ? 0.045 * sin(T * 1.6 + o.uid) : 0, 0).r('ant', 0.14 * sin(T * 1.7), 0.07 * sin(T * 1.1), 0).r('clawL', 0, 0.14 * sin(T * 1.3) + 0.3 * rec, 0).r('clawR', 0, -0.14 * sin(T * 1.3) - 0.3 * rec, 0).r('pitch', -o.pitch - 0.10 * rec).t('pitch', 0, o.id === 'gunner' ? 0.03 * sin(T * 2) : 0, -0.16 * rec); break;
+    case 'spotter': { const f = 0.16 * sin(T * 2.3); p.r('head', 0, sin(T * 0.5) * 1.9 + sin(T * 0.17) * 1.4, 0).r('wingL', 0, 0, f).r('wingR', 0, 0, -f); break; }
+    case 'locker': { const op = o.mates && o.fire < 1 ? 1 - o.fire : 0; p.r('lid', -0.16 - 0.05 * sin(T * 1.4) - 0.9 * op).r('handL', 0.10 * sin(T * 1.5), 0, 0.10 * sin(T * 1.1) - 0.25 * op).r('handR', 0.10 * sin(T * 1.5 + 1.4), 0, -0.10 * sin(T * 1.1 + 1) + 0.25 * op); break; }
     case 'weeper': p.r('body', 0.05 + sin(T * 1.6) * 0.05, sin(T * 0.7) * 0.08, sin(T * 1.1) * 0.03); break;
     case 'soul': p.s('flame', 1 + 0.1 * sin(T * 6) + 0.5 * rec, 1 + 0.16 * sin(T * 7.3) + 0.7 * rec, 1 + 0.1 * sin(T * 8)).r('ring', 0, T * (1.1 + rec * 5), 0).t('ring', 0, 0.12 * sin(T * 1.7), 0); break;
-    case 'rivet': st.s = (st.s || 0) + dt * (1.5 + (o.target ? 14 + 34 * o.heat : 0)) * slow; p.r('yaw', 0, y, 0).r('pitch', -o.pitch).t('pitch', 0, 0, -0.05 * rec).r('spin', 0, 0, st.s).r('spin2', 0, 0, -st.s).r('spin3', 0, 0, st.s); break;
-    case 'grabber': { const h = o.held ? 1 : 0; st.g = lerp(st.g || 0, h, min(1, dt * 12)); p.r('yaw', 0, (o.held || o.fire < 0.6 ? o.swing ?? o.aim : o.aim) - o.yaw, 0).r('arm', (o.cd <= 0 && !h ? 0.10 * sin(T * 1.2) : 0) + 0.22 * (1 - st.g) - 0.18 * st.g).r('claw', sin(T * 1.9) * 0.08 * (1 - st.g)); for (let i = 0; i < 3; i++) { const a = i * 2.0944, q = 0.45 * (1 - st.g); p.r('j' + i, -cos(a) * q, 0, sin(a) * q); } break; }
-    case 'ward': p.t('dome', 0, 0.025 * abs(sin(T * 5)), 0).r('valve', 0, T * 0.9, 0); break;
+    case 'rivet': st.s = (st.s || 0) + dt * (1.5 + (o.target ? 14 + 34 * o.heat : 0)) * slow; p.r('yaw', 0, y, 0).r('pitch', -o.pitch).t('pitch', 0, 0, -0.05 * rec).r('spin', 0, 0, st.s).r('spin2', 0, 0, -st.s).r('spin3', 0, 0, st.s).r('tail', 0, 0.34 * sin(T * 5.2), 0).r('finL', 0, 0, 0.22 * sin(T * 3.1)).r('finR', 0, 0, -0.22 * sin(T * 3.1)); break;
+    case 'grabber': { const h = o.held ? 1 : 0, n = max(0, sin(T * 1.3)) ** 8 * 0.34; p.r('pinL', 0, 0, -n).r('pinR', 0, 0, max(0, sin(T * 1.3 + 2.2)) ** 8 * 0.34); st.g = lerp(st.g || 0, h, min(1, dt * 12)); p.r('yaw', 0, (o.held || o.fire < 0.6 ? o.swing ?? o.aim : o.aim) - o.yaw, 0).r('arm', (o.cd <= 0 && !h ? 0.10 * sin(T * 1.2) : 0) + 0.22 * (1 - st.g) - 0.18 * st.g).r('claw', sin(T * 1.9) * 0.08 * (1 - st.g)); for (let i = 0; i < 3; i++) { const a = i * 2.0944, q = 0.45 * (1 - st.g); p.r('j' + i, -cos(a) * q, 0, sin(a) * q); } break; }
+    case 'ward': p.r('head', 0.10 * sin(T * 0.9), 0.30 * sin(T * 0.47 + o.uid), 0).t('dome', 0, 0.025 * abs(sin(T * 5)), 0).r('valve', 0, T * 0.9, 0); break;
     case 'chute': { p.r('yaw', 0, y, 0).r('gate', o.fire < 0.7 ? -1.3 * (1 - o.fire / 0.7) : 0); const q = o.fire < 1.6 ? max(0.01, (o.fire - 0.9) / 0.7) : 1; p.s('b0', q); break; }
     case 'thorn': p.s('root', 1, 1 + 0.015 * sin(T * 1.3 + o.uid), 1); break;
     case 'urchin': { const q = 1 + 0.03 * sin(T * 2.4) + 0.28 * rec; p.s('ball', q).r('ball', 0, T * 0.35, 0); break; }
