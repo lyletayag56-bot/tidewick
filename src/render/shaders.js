@@ -105,11 +105,16 @@ vec3 detN; vec2 detail(int m, int ax, vec3 p, vec3 n, float sc) { // object-spac
 `;
 export const PUPPET_FS = /* glsl */`
 varying vec3 vW, vN, vO, vNO, vR0, vR1; varying vec4 vC; flat varying vec4 vFx, vTint, vE; varying vec2 vM; uniform float uRim, uDs;
+#define uScale2 (1. / uDs)
 ${MATLIB}
 #ifdef LEAF
 varying vec2 vUL; uniform sampler2D uLeaf; uniform float uA2C, uLeafN;
 #endif
 const vec3 MUTC[6] = vec3[6](vec3(1.1, 1.15, .8), vec3(.25, 1.6, 2.4), vec3(2.5, 1.0, .25), vec3(1.15, .45, 2.5), vec3(2.5, 1.8, .3), vec3(.3, 2.2, 1.05)); // rims for changed Murk, in the order of MUTES
+const vec3 ELC[8] = vec3[8](vec3(.5, .9, 2.4), vec3(2.6, .9, .15), vec3(.2, 2.2, 1.9), vec3(2.4, .7, 1.1), vec3(1.5, .65, 2.8), vec3(.3, 2.3, 1.), vec3(2.6, .75, .2), vec3(1.3, 2.1, .25)); // primed: in the order of ELEM
+#ifdef MURK
+uniform vec3 uVein;
+#endif
 const float BAY[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);
 void main() {
   { float nd = length(cameraPosition - vW); if (nd < 2.1 && uNear > .5) { ivec2 q = ivec2(gl_FragCoord.xy) & 3; if ((nd - .75) / 1.35 * 16. < BAY[q.x + q.y * 4] + .5) discard; } }
@@ -133,8 +138,11 @@ void main() {
   float wet = sat((uWater + .22 - vW.y) * 3.5) * uWet; s.alb *= 1. - .42 * wet; s.rough = mix(s.rough, .16, wet * .85);
   vec3 c = lightSurf(s, vW, cameraPosition); c = mix(c, vC.rgb * 2.7, em); float fr = pow(1. - sat(dot(s.ng, normalize(cameraPosition - vW))), 2.);
   c = mix(c, c * 1.9 + vec3(.62, .50, .40), vFx.x * (.42 + .58 * fr)); // a hit flares, it doesn't bleach
-  if (vFx.w > 0.) c += vec3(2.4, .8, .12) * vFx.w * (.18 + fr) * (.6 + .4 * vnoise(vO.xy * 8. - vec2(0., uTime * 5.))); else if (vFx.w < 0.) c += vec3(.2, 1.4, 1.3) * -vFx.w * fr * 1.4;
-  if (vTint.a > 1.5) c += MUTC[int(vTint.a - 1.5)] * (pow(fr, 1.7) * 1.05 + .012); else if (vTint.a > 0.) c += vec3(2.2, 1.35, .3) * fr * vTint.a * 1.1; if (vFx.z > .001) c += vec3(.3, 2.4, 2.1) * smoothstep(.1, 0., dn - vFx.z);
+  if (vFx.w > 0.) c += vec3(2.4, .8, .12) * vFx.w * (.07 + fr * .8) * (.6 + .4 * vnoise(vO.xy * 8. - vec2(0., uTime * 5.))); else if (vFx.w < 0.) c += vec3(.2, 1.4, 1.3) * -vFx.w * fr * 1.4;
+  #ifdef MURK
+  { vec3 q = vO / max(.35, uScale2) * 2.6; float n = vnoise(q.xy * 1.3 + q.z * .9) * .62 + vnoise(q.zy * 2.7 + 7.) * .38, v = smoothstep(.055, .0, abs(n - .5)) * smoothstep(.30, .62, vnoise(q.xz * .8 + q.y * .5 + 3.)), pu = .55 + .45 * sin(uTime * 2.4 + q.y * 1.7 + vTint.r * 20.); c = mix(c, c * .72, 1. - em); c += uVein * (v * (1.15 * pu + .25) + pow(fr, 1.6) * .16) * (1. - em) * (1. - vFx.y * .6); } // ink that glows under the shell
+  #endif
+  if (vTint.a > 9.5) c += ELC[int(vTint.a - 9.5)] * (pow(fr, 1.8) * 1.15 + .025 + .02 * sin(uTime * 12.)); else if (vTint.a > 1.5) c += MUTC[int(vTint.a - 1.5)] * (pow(fr, 1.7) * 1.05 + .012); else if (vTint.a > 0.) c += vec3(2.2, 1.35, .3) * fr * vTint.a * 1.1; if (vFx.z > .001) c += vec3(.3, 2.4, 2.1) * smoothstep(.1, 0., dn - vFx.z);
   gl_FragColor = vec4(fogged(c, vW, cameraPosition), cover);
   #endif
 }`;

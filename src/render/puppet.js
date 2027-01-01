@@ -47,8 +47,8 @@ export class Batch {
   constructor(model, U, opts = {}) {
     this.model = model; this.o = { cap: 32, outline: 0, rim: 0.55, sway: false, shadow: true, order: 0, ...opts }; this.w = model.bones.length * 3 + 2; this.count = 0;
     this._alloc(this.o.cap);
-    const uni = { ...U, uCenter: { value: new THREE.Vector3(...model.c) }, uScale: { value: model.s }, uPose: { value: this.tex }, uBones: { value: model.bones.length }, uOutline: { value: this.o.outline }, uRim: { value: this.o.rim }, uDs: { value: this.o.ds ?? Math.max(0.16, Math.min(1.25, 1.7 / model.sz)) } };
-    this.uni = uni; const def = {}; if (this.o.sway) def.SWAY = 1; if (model.x?.leaf) def.LEAF = 1;
+    const uni = { ...U, uCenter: { value: new THREE.Vector3(...model.c) }, uScale: { value: model.s }, uPose: { value: this.tex }, uBones: { value: model.bones.length }, uOutline: { value: this.o.outline }, uRim: { value: this.o.rim }, ...(this.o.vein ? { uVein: { value: new THREE.Vector3(...this.o.vein) } } : {}), uDs: { value: this.o.ds ?? Math.max(0.16, Math.min(1.25, 1.7 / model.sz)) } };
+    this.uni = uni; const def = {}; if (this.o.vein) def.MURK = 1; if (this.o.sway) def.SWAY = 1; if (model.x?.leaf) def.LEAF = 1;
     const vs = COMMON + PUPPET_VS;
     this.mat = new THREE.ShaderMaterial({ uniforms: uni, defines: def, vertexShader: vs, fragmentShader: COMMON + LIGHTING + PUPPET_FS, side: model.x?.two ? THREE.DoubleSide : THREE.FrontSide, alphaToCoverage: !!model.x?.leaf });
     this.g = geo(model, this.o.lod && model.L ? model.L : model.I); this.mesh = new THREE.Mesh(this.g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = this.o.order; this.objs = [this.mesh];
