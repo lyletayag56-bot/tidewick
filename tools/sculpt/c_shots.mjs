@@ -1,7 +1,6 @@
-// Glowing versions of the four shots whose plain models still live in critters.mjs. To use them, take boltp, minnowp, dartp and
-// flarep out of the list at the end of critters.mjs and set ON to true (every name may exist only once).
+// The four shots the contraptions fire, lit from inside. (Their plain first versions are still in critters.mjs, unused.)
 import { T, GLOW, SIDES, mesh, light, frame, add } from './towers.mjs';
-const ON = false, { sin, cos, PI } = Math, TAU = 2 * PI;
+const ON = true, { sin, cos, PI } = Math, TAU = 2 * PI;
 // the narwhal's tusk, as it leaves the Harpoon Gun
 export function boltp(n = 'boltp') { const s = T(n, 1.4, { ground: false }), [HOT, CORE, DEEP] = GLOW.iron, F = frame([0, 0, 0.66], 90), P = [[0, 0.44], [0.145, -0.05], [0.05, 0], [-0.05, 0], [-0.145, -0.05]];
   light(s, 'root', (m, hi) => { const k = hi ? 10 : 4, R = (z, r, t) => Array.from({ length: 4 }, (_, j) => [cos(j / 4 * TAU + t) * r, sin(j / 4 * TAU + t) * r, z]); m.skin(Array.from({ length: k + 1 }, (_, i) => R(-0.62 + i / k * 1.28, 0.040 + 0.014 * (i % 2), i * 0.55)), (t, u, i, j) => (j & 1) ? DEEP : i % 2 ? CORE : HOT, { capA: 1 }); m.plate(F, P, 0.038, CORE, HOT, { mid: [0, 0.10], thin: 0.35 }).plate((x, y, z) => F(z, y, x), P, 0.038, CORE, HOT, { mid: [0, 0.10], thin: 0.35 }); });

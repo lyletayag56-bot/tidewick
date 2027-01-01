@@ -80,6 +80,7 @@ export function enemy(p, e, st, t, dt) {
   ENEMY[e.kind](p, e, t, st.ph); const air = e.air > 0 && !e.leap, fl = e.float > 0; st.tum = air || fl ? (st.tum || 0) + dt * (fl ? 1.2 : 5) : (st.tum || 0) * Math.max(0, 1 - dt * 12); const wob = e.stun > 0 ? sin(t * 22) * 0.07 : 0, rise = e.kind === 'tentacle' ? -(1 - (e.rise ?? 1)) * 6 : 0, hurt = e.flash > 0 ? 1 - e.flash * 0.08 : 1, bob = e.kind === 'raft' ? sin(t * 1.8 + e.ph) * 0.06 : 0; st.born = min(1, (st.born ?? 0) + dt * 3); p.solve(e.x, e.y + rise + bob, e.z, e.yaw, e.k * (0.4 + 0.6 * st.born), e.d.big ? 0 : sin(st.tum) * (st.tum > 0.01 ? 0.6 : 0), wob + (e.kind === 'raft' ? sin(t * 1.3 + e.ph) * 0.05 : 0), hurt); if (fl) p.fx[3] = -1; return p;
 }
 // ornaments any sculpt may have: halo and halo2 turn, float bobs and turns, pulse breathes
+export const bare = (p) => p.s('up1', 0.001).s('up2', 0.001).s('up3', 0.001); // a contraption before its first upgrade
 export const idle = (p, t, q = 0) => p.r('halo', 0, t * 0.9, 0).r('halo2', 0, -t * 1.4, 0).t('float', 0, sin(t * 1.7 + q) * 0.06, 0).r('float', 0, t * 0.5, 0).s('pulse', 1 + 0.08 * sin(t * 3 + q));
 export function tower(p, w, o, st, t, dt, col) {
   p.reset(); const d = o.d, y = o.aim - o.yaw, rec = o.fire < 0.35 ? 1 - o.fire / 0.35 : 0, slow = o.frozen > 0 ? 0 : 1; p.tint = [col[0], col[1], col[2], 0]; p.fx = [o.flash * 0.5, o.frozen > 0 ? 1 : 0, 0, o.hype > 0 ? 0.5 : o.ink > 0 ? -0.35 : 0]; st.a = (st.a || 0) + dt * slow; const T = st.a;
