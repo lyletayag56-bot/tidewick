@@ -57,7 +57,7 @@ function chime() {
   mesh(s, lit({ bone: 'up1', em: 0.6 }), (m, hi) => { for (let i = 0; i < 8; i += hi ? 1 : 2) { const q = pol((i + 0.5) * PI / 4, 0.80, 0); m.lathe([q[0], 0, q[2]], [[0, 1.90], [0.065, 1.84], [0.085, 1.74], [0.05, 1.67], [0, 1.68]], hi ? 6 : 4, (t) => t > 0.6 ? HOT : t > 0.3 ? CORE : VERM); } });
   mesh(s, { ...lit({ bone: 'up2' }), em: 0.24 }, (m, hi) => { parasol(m, hi, 0.60, 2.42, 0.34, hi ? 10 : 6, [PAPER, VERM]); const n = hi ? 16 : 8, P = (i, r, y) => pol(i / n * TAU, r, y), o = [0, 0, 0], u = [0, 9, 0]; for (let i = 0; i < n; i++) { const c = i % 2 ? PAPER : '#f0386a', q = [P(i, 0.80, 2.07), P(i, 1.20, 2.03), P(i + 0.5, 1.15, 2.08), P(i + 1, 1.20, 2.03), P(i + 1, 0.80, 2.07)]; m.poly(q, c, o); if (hi) m.poly(q.map(([x, y, z]) => [x, y - 0.02, z]), mixc(hex(c), [1, 0.3, 0.45], 0.5), u); } }); light(s, 'up2', (m, hi) => { for (let i = 0; i < 16; i += hi ? 1 : 2) m.gem(frame(pol(i / 16 * TAU, 1.20, 1.97)), 0.042, 0.06, 0.12, 4, PINK); if (hi) for (let i = 0; i < 10; i++) m.gem(frame(pol(i / 10 * TAU, 0.61, 2.38)), 0.03, 0.04, 0.07, 4, PINK); });
   light(s, 'halo2', (m, hi) => { for (const [r, y, w] of [[0.98, 1.40, 0.032], [0.78, 1.02, 0.028], [0.58, 0.66, 0.024]]) { const n = hi ? 24 : 9; m.skin(Array.from({ length: n + 1 }, (_, i) => { const a = i / n * TAU, p = pol(a, r, y + 0.05 * sin(a * 4)), o = pol(a, 1, 0); return [add(p, o, w), add(p, [0, 1, 0], w * 0.6), add(p, o, -w), add(p, [0, 1, 0], -w * 0.6)]; }), (t, u) => mixc(hex(DEEP), hex(CORE), 0.5 + 0.5 * sin(t * TAU * 4))); } });
-  pennant(s, 0, 2.72, 0, 'vane', 0.50); return s;
+  pennant(s, 0, 2.66, 0, 'vane', 0.44); return s;
 }
 
 // ---- Kite Sentry: the reel, the watch kite and its chicks ----
