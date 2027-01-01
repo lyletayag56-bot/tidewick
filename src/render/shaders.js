@@ -30,9 +30,9 @@ float shadowAt(vec3 p, vec3 n) {
 }
 // lamps: colour in rgb of the map; the gradient tells which way the light comes from
 vec3 lampDir; vec3 lampRaw(vec3 p) {
-  vec2 uv = (p.xz - uRect.xy) * uRect.zw; const float e = 1. / 200.; vec3 c = texture(uLight, uv).rgb;
+  vec2 uv = (p.xz - uRect.xy) * uRect.zw; const float e = 1. / 230.; vec3 c = texture(uLight, uv).rgb;
   float gx = lum(texture(uLight, uv + vec2(e, 0.)).rgb) - lum(texture(uLight, uv - vec2(e, 0.)).rgb), gz = lum(texture(uLight, uv + vec2(0., e)).rgb) - lum(texture(uLight, uv - vec2(0., e)).rgb);
-  lampDir = normalize(vec3(gx, .10 + .22 * lum(c), gz)); return c * uLightK;
+  lampDir = normalize(vec3(gx, .10 + .22 * lum(c), gz)); c *= uLightK; float l = max(c.r, max(c.g, c.b)); return c * (1.55 / (1.55 + l)) * 1.25; // pools of light meet without bleaching
 }
 vec3 lampLight(vec3 p, vec3 n) { vec3 c = lampRaw(p); return c * sat(dot(n, lampDir) * .65 + .4); }
 vec3 envAt(vec3 d, float r) { return textureLod(uEnv, eqr(d) + vec2(uEnvR, 0.), r * 6.5).rgb * uEnvK; }

@@ -75,5 +75,7 @@ per-tower builds with slots and large numbers. We take the concepts only. Names,
 4. CAST. Bigger weapons and silhouettes, glowing parts; Murk have glowing veins and eyes.
 5. BUILDS. Sea-glass: each contraption type has three sockets; glass changes how it fights. Lamp gifts: pick one of three after each wave.
 6. DISPLAY. Chunky bars, painted icons baked from our own shapes, clear prompts.
+7. ROTATIONS (from the second clip the player linked: a hero build tested on practice dummies). Short cooldowns (1.5 to 6 s), nerve refills by hitting.
+   Set-up abilities PRIME enemies, finishers DETONATE them (named burst per element). Ultimate charges by fighting. Hits group into one big number.
+8. HARBOUR. The hub is a place: walk, try builds on dummies with a damage meter, build contraptions for free, open the boards, friends join there.
 Work happens on the local branch `nightfall`; `main` and `gh-pages` get it only when finished.
-

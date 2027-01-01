@@ -1,60 +1,47 @@
-// Cobbler's Quay: a dusk harbour. The drained basin is a third lane at low tide.
-import { Land, box, circle, path, union, minus, wob, ramp, smooth, lerp, clamp, noise3, hex, mixc, rng, trace } from './lib.mjs';
-const TOWN = 1.6, PLAZA = 3.1, FLOOR = -0.75;
-const land = new Land({ x0: -62, z0: -52, x1: 62, z1: 62, cliff: 0.55, base: (x, z) => lerp(-1.0, -4.2, smooth(22, 52, z)) + noise3(x * 0.12, 1, z * 0.12) * 0.35 });
-const basin = box(0, 27, 19.5, 26.5, 0, 3);
-const town = minus(wob(union(box(0, -20, 50, 24, 0, 6), box(-35, 10, 13.5, 24, 0, 5), box(35, 8, 13.5, 21, 0, 5)), 0.7, 0.1, 3), basin);
-land.set(wob(circle(0, 24, 26), 2, 0.1, 8), (x, z) => FLOOR - smooth(20, 40, z) * 0.75 + noise3(x * 0.2, 4, z * 0.2) * 0.14, 9)
-  .set(town, TOWN, 0.55)
-  .set(path([[0, 13.5], [0, 2]], 5.2), ramp(0, 13.8, FLOOR + 0.05, 0, 1.2, TOWN), 0.9)                        // slipway
-  .set(path([[-35, 36], [-35, 26]], 5), ramp(-35, 40, -1.9, -35, 25, TOWN), 1.3)                              // west boat ramp
-  .set(box(0, -15, 12.5, 9.5, 0, 3), PLAZA, 0.5)
-  .set(path([[0, -7.5], [0, -3.4]], 3.8), ramp(0, -7.6, PLAZA, 0, -2.8, TOWN), 0.4)
-  .set(path([[-11, -15], [-17.5, -15]], 3.4), ramp(-11.5, -15, PLAZA, -17.5, -15, TOWN), 0.4)
-  .set(path([[11, -15], [17.5, -15]], 3.4), ramp(11.5, -15, PLAZA, 17.5, -15, TOWN), 0.4)
-  .set(wob(box(-24, -41, 60, 9, 0, 3), 1.8, 0.12, 5), (x, z) => 7 + noise3(x * 0.1, 2, z * 0.1) * 1.6, 1.5)   // cliffs behind the town
-  .set(wob(box(40, -43, 34, 9, 0, 3), 1.8, 0.12, 6), (x, z) => 8.5 + noise3(x * 0.1, 7, z * 0.1) * 1.6, 1.5)
-  .set(wob(box(-58, -20, 7, 34, 0, 3), 1.6, 0.12, 7), (x, z) => 6 + noise3(x * 0.1, 3, z * 0.1) * 1.5, 1.4)
-  .set(wob(box(59, -34, 6, 9, 0, 3), 1.4, 0.12, 9), 7, 1.3).set(wob(box(59, 6, 6, 21, 0, 3), 1.4, 0.12, 9), (x, z) => 5.5 + noise3(x * 0.1, 5, z * 0.1), 1.3)
-  .set(path([[48, -18], [62, -18]], 4.6), TOWN, 1.2);
+// Cobbler's Quay by night: two lantern streets and a drained basin run up to the court where the Great Lamp burns.
+import { Land, box, circle, path, union, minus, wob, ramp, smooth, lerp, clamp, noise3, hex, mixc, rng, trace, walk, terrace } from './lib.mjs';
+const TOWN = 1.6, COURT = 2.75, FLOOR = -0.75;
+const WEST = [[-41, 30], [-38, 17], [-30, 6.5], [-19.5, -1], [-10, -5], [-3, -6]], EAST = [[46, 17], [40, 5], [30.5, -5.5], [20, -8.6], [10, -7], [3, -6]], BASIN = [[3, 53], [3.6, 41], [-2.6, 31], [2.4, 22], [0, 13.5], [0, 5], [0, -2.6]], HARB = [[-3, 56], [2, 40], [-1.6, 26], [0, 13], [0, 5], [0, -2.6]];
+const land = new Land({ x0: -58, z0: -40, x1: 58, z1: 62, cliff: 0.5, base: (x, z) => lerp(-1.1, -4.4, smooth(26, 52, z)) + noise3(x * 0.12, 1, z * 0.12) * 0.35 });
+const basin = box(0, 30, 12.2, 23.5, 0, 3), town = minus(wob(union(box(0, -15, 55, 25, 0, 6), box(-34, 15, 21, 20, 0, 5), box(35, 10, 22, 17, 0, 5)), 0.5, 0.1, 3), basin), court = union(circle(0, -6, 12.4), box(0, -17, 18, 6.5, 0, 3));
+land.set(wob(circle(0, 27, 24), 2, 0.1, 8), (x, z) => FLOOR - smooth(22, 44, z) * 0.9 + noise3(x * 0.2, 4, z * 0.2) * 0.14, 9).set(town, TOWN, 0.5)
+  .set(path([[-41, 42], [-41, 29]], 5.4), ramp(-41, 42, -2.0, -40.6, 29, TOWN), 1.3).set(path([[47, 32], [46, 18]], 5.4), ramp(47, 31, -2.0, 46, 17, TOWN), 1.3)
+  .set(court, COURT, 0.45).set(path([[-10.5, -4.8], [-16.5, -2.2]], 4.1), ramp(-11, -4.6, COURT, -16.8, -2, TOWN), 0.4).set(path([[10.5, -7.1], [16.6, -8.1]], 4.1), ramp(11, -7.1, COURT, 17, -8.1, TOWN), 0.4).set(path([[0, 14.4], [0, 2.5]], 4.7), ramp(0, 14.4, FLOOR, 0, 4.0, COURT), 0.5)
+  .set(wob(box(0, -35, 62, 9, 0, 3), 1.8, 0.12, 5), (x, z) => 8.5 + noise3(x * 0.1, 2, z * 0.1) * 2, 1.4).set(wob(box(-57, 0, 6, 40, 0, 3), 1.6, 0.12, 7), (x, z) => 7 + noise3(x * 0.1, 3, z * 0.1) * 1.6, 1.3).set(wob(box(59, -6, 6.5, 34, 0, 3), 1.6, 0.12, 9), (x, z) => 7.5 + noise3(x * 0.1, 5, z * 0.1) * 1.4, 1.3);
 const paint = (x, y, z, ny, s) => {
-  const inTown = town(x, z), cliff = smooth(1.0, 1.9, s), up = y > 4.6 ? 1 : 0; let w = [0, 0, 0, 0], col;
-  const sand = mixc(hex('#e6bd8c'), hex('#b98a78'), smooth(-0.4, -2.4, y)), pave = mixc(hex('#b6ac9b'), hex('#949297'), noise3(x * 0.15, 0, z * 0.15) * 0.5 + 0.5), grass = mixc(hex('#7ea75c'), hex('#5b9468'), noise3(x * 0.09, 3, z * 0.09) * 0.5 + 0.5), rock = mixc(hex('#94897e'), hex('#6d6872'), noise3(x * 0.2, y * 0.4, z * 0.2) * 0.5 + 0.5);
-  const verge = smooth(0.1, 0.45, noise3(x * 0.11, 12, z * 0.11) + (Math.abs(x) > 40 || z < -26 ? 0.35 : -0.25)) * (inTown < -1.2 ? 1 : 0) * (y < 2.4 ? 1 : 0);
-  if (cliff > 0.02 && y > TOWN + 0.25 && !(Math.abs(x) < 14 && z > -26)) { w[2] = cliff; col = rock; } else if (cliff > 0.02) { w[3] = cliff * 0.9; w[2] = cliff * 0.2; col = mixc(hex('#a39a90'), hex('#737079'), smooth(1.4, -1, y)); }
-  const f = 1 - cliff; if (up) { w[0] += f; } else if (inTown < 0.3 && y > 1.2) { w[3] += f * (1 - verge); w[0] += f * verge; } else if (y > -0.6 && Math.abs(x) < 5.6 && z < 13) w[3] += f; else w[1] += f;
-  const flat = w[1] > w[0] && w[1] > w[3] ? sand : mixc(pave, grass, up ? 1 : verge); col = col ? mixc(flat, col, cliff) : flat; return { col, w };
-};
-const R = rng(11), P = []; const add = (m, x, z, yaw = 0, s = 1, o = {}) => P.push({ m, x: +x.toFixed(2), z: +z.toFixed(2), yaw: +(yaw * Math.PI / 180).toFixed(3), s: +s.toFixed(3), ...o });
-const TINT = ['#f6cdb0', '#f3a99a', '#f4e3bd', '#9fd0cb', '#c7b8e2', '#ffd58c'], house = (m, x, z, yaw, i, s = 1) => add(m, x, z, yaw, s, { t: TINT[i % 6], r: 2.6, box: m === 'houseB' ? [2.8, 2.4] : [2.1, 2.3], hgt: 8 });
-[['houseA', -30, -29.5, 4], ['houseB', -23, -30, -3], ['houseC', -16.6, -30.4, 2], ['houseB', -9.6, -30.6, 0], ['houseA', -2.6, -30.8, 3], ['houseC', 3.4, -30.6, -4], ['houseA', 9, -30.8, 2], ['houseB', 16, -31, -2], ['houseC', 22.8, -30.8, 3], ['houseA', 29, -31, -3], ['houseB', 36.5, -31, 1]].forEach(([m, x, z, y], i) => house(m, x, z, y, i));
-[['houseC', -46.5, 1, 88], ['houseA', -46.8, 8, 92], ['houseB', -47, 16, 90], ['houseA', 46.2, 2, -90], ['houseC', 46.6, 9, -88], ['houseB', 46.4, 17, -92], ['houseA', -45, -10, 70]].forEach(([m, x, z, y], i) => house(m, x, z, y, i + 2));
-add('arch', 50, -18, 90, 1, { r: 0, col: [[2.35, 0, 1.1], [-2.35, 0, 1.1]] }); add('crane', -22.6, 15, 90, 1, { r: 1.6, c: 1.4 }); add('crane', 23, 20, -100, 1, { r: 1.6, c: 1.4 }); add('bigAnchor', -7.8, -20.5, 20, 0.8, { r: 1.4, c: 1.1 });
-for (const [x, z, yw] of [[-13.5, -4.5, 0], [13.5, -4.5, 180], [-13, -24.5, 0], [13, -24.5, 180], [-23.5, 3, 180], [23.5, 3, 0], [-23.5, 25, 180], [23.5, 13, 0], [-40, -16, 0], [36, -24, 180], [-28, -24.5, 90], [24, -24.5, 90], [-43.5, 22, 0], [42.5, 22, 180]]) add('lamppost', x, z, yw, 1, { r: 0.5, c: 0.3, glow: 1 });
-for (const [x, z] of [[-19.9, 6], [-19.9, 12], [-19.9, 21], [-19.9, 28], [20, 6], [20, 12], [20, 25], [20, 18], [-8, 0.4], [8, 0.4]]) add('bollard', x, z, R() * 360, 1, { r: 0.4, c: 0.35 });
-[[-25, 8.4, 3], [-26.2, 9.2, 0], [27, 9, 1], [28, 10.2, 2], [-41, 27, 2], [40, -10, 1], [39, -11.4, 0], [-18, -22, 3], [19.5, -21, 0], [30.6, 24, 2], [-29.5, 30.5, 0]].forEach(([x, z, k]) => add(['crate', 'barrel', 'pots', 'crate'][k], x, z, R() * 360, 0.95 + R() * 0.25, { r: 0.7, c: k === 2 ? 0.9 : 0.62 }));
-add('nets', -40, 12, 90, 1, { r: 1, box: [1.6, 0.3] }); add('nets', 40, 25, 0, 1, { r: 1, box: [1.6, 0.3] }); add('pots', -41, 7, 20, 1, { r: 0.8, c: 0.9 }); add('pots', 29.6, 1.6, 100, 1, { r: 0.8, c: 0.9 });
-[[-14, 17, 30, 0], [12, 22, 200, 1], [-8, 33, 110, 2], [13, 34, 300, 3]].forEach(([x, z, y, i]) => add('boat', x, z, y, 1.15, { t: ['#ff8a72', '#8fd3cc', '#ffe3a0', '#b5a6e6'][i], float: 1 })); add('sailboat', -15, 47, 160, 1.1, { t: '#ffb29a', float: 1.0 }); add('sailboat', 27, 45, 215, 1.15, { t: '#a6dcd6', float: 1.0 });
-for (const z of [15, 19]) add('pier', -18.2 + (z - 15) * 0, z, 90, 1, { y: TOWN, skip: 1 }); P.splice(P.length - 2, 2);
-const decks = []; const deck = (x, z, yaw, n) => { const c = Math.cos(yaw * Math.PI / 180), s = Math.sin(yaw * Math.PI / 180); for (let i = 0; i < n; i++) add('pier', x + s * 4 * i, z + c * 4 * i, yaw, 1, { y: TOWN }); decks.push([+(x + s * 2 * (n - 1)).toFixed(2), +(z + c * 2 * (n - 1)).toFixed(2), 1.5, 2 * n, +(yaw * Math.PI / 180).toFixed(3), TOWN, TOWN]); };
-deck(-17.9, 24.5, 90, 2); deck(18, 15.5, -90, 2); deck(30, 31, 0, 3);
-for (let i = 0; i < 26; i++) { const x = -54 + R() * 108, z = -37 - R() * 10; add(R() < 0.6 ? 'pine' : 'bush', x, z, R() * 360, 0.75 + R() * 0.6, { r: 0.8 }); }
-for (const [x, z] of [[-55, -8], [-56, 4], [-55, 12], [56, 2], [57, 12], [55, 22], [56, -32]]) add('pine', x, z, R() * 360, 0.8 + R() * 0.4, { r: 0.8 });
-for (const [x, z, s] of [[-19, -10, 0.9], [18.6, -9, 0.8], [-37, -24, 1.1], [31.5, -25, 1], [-29, -3, 0.8], [42, -4, 0.9], [42.8, -13, 1.1], [-14.8, -20.4, 0.7]]) add('bush', x, z, R() * 360, s, { r: 0.7, c: 0.6 * s });
-for (const [x, z, s, k] of [[-24, 46, 1.1, 0], [40, 40, 1.4, 2], [21, 38, 0.8, 1], [-22, 37, 0.7, 1], [6, 47, 0.7, 0], [-48, 34, 1.5, 2], [49, 31, 1.3, 2], [-49.5, 26, 1.1, 0], [-9, 24, 0.4, 1], [8, 29, 0.45, 0]]) add(['rockA', 'rockB', 'rockC'][k], x, z, R() * 360, s, { r: 1.3 * s, c: 1.15 * s });
-// street life: stalls, planters, orchard trees, lights and bunting strung between posts
-for (const [x, z, y] of [[-31.5, -21.5, 160], [28.5, -21.8, 200], [-42.2, -4.5, 78], [41.5, 13, -96]]) add('stall', x, z, y, 1, { r: 1.7, box: [1.45, 0.8], hgt: 2.6 });
-for (const [x, z] of [[-26.4, -26.6], [-13.2, -27.2], [-6, -27.4], [6.1, -27.5], [12.6, -27.4], [19.3, -27.3], [32.8, -27.5], [-43.4, 4.6], [-43.6, 12], [43, 5.6], [43.2, 13.2], [-15.2, -6.0], [15.2, -6.2]]) add('planter', x, z, R() * 360, 0.9 + R() * 0.2, { r: 0.6, c: 0.42 });
-for (const [x, z, s] of [[-21.5, -27.2, 0.8], [25.6, -27.6, 0.85], [-38, 20.5, 0.9], [37.2, -4.8, 0.95], [38.6, 20, 0.85], [-43, -14.6, 0.95]]) add('orchard', x, z, R() * 360, s, { r: 0.8, c: 0.4 });
-for (const [x, z, y, s] of [[-28.2, -25.2, 8, 1], [-6.2, -26.0, -4, 1], [2.9, -26.1, 3, 1], [12.4, -26.2, -5, 1], [31, -26.4, 6, 1]]) add('buntingA', x, z, y, s, { y: TOWN + 4.7 }); for (const [x, z, y] of [[-17.2, -25.8, 2], [21.6, -26, 4], [-43.6, 9, 88], [43.6, 9.6, 92], [0, -24.7, 0]]) add('lights', x, z, y, 1.05, { y: TOWN + 4.4 + (z === -24.7 ? 1.2 : 0) });
-for (let i = 0; i < 24; i++) { const x = -50 + R() * 100, z = -38 - R() * 9; add('fern', x, z, R() * 360, 0.8 + R() * 0.8, {}); }
-const plaza = box(0, -15, 12.5, 9.5, 0, 3); for (const [sd, h] of [[town, TOWN], [plaza, PLAZA]]) trace(sd, land, 1.62, (x, z, yaw) => add('kerb', x, z, yaw, 1, { y: h - 0.2 }), { ok: (x, z) => Math.abs(x) < 49 && z > -26 && z < 34 });
-add('lighthouse', 78, 74, 0, 1.25, { y: 4, far: 1 }); add('seastack', 74, 78, 40, 1, { y: -5, far: 1 }); add('seastack', -92, 64, 160, 1.5, { y: -6, far: 1 }); add('seastack', -40, 128, 220, 1.8, { y: -6, far: 1 }); add('seastack', 118, 28, 300, 1.4, { y: -6, far: 1 }); add('sailboat', 34, 98, 60, 1.4, { t: '#ffd9a0', far: 1, float: 1 });
-export default { id: 'quay', name: "Cobbler's Quay", land, paint, wall: (x, z) => (Math.abs(x) < 24 && z > -28 && z < 33) || (Math.abs(x) < 50 && z > -26 && z < 34 && town(x, z) < 1.5 && !(Math.abs(x) > 47)) ? 1 : 0, props: P, decks,
-  tide: { low: -1.5, mid: -0.25, high: 0.95 }, lamp: [0, -15], start: [[-2.5, -8], [2.5, -8], [-5, -9], [5, -9]], bounds: [-52, -29, 52, 44],
-  lanes: [
-    { id: 'west', name: 'West ramp', pts: [[-35, 46], [-35, 38], [-35, 26], [-33, 12], [-33, -2], [-28, -12], [-19, -15], [-11, -15], [-3, -15]], w: 3.4 },
-    { id: 'east', name: 'Tide gate', pts: [[60, -18], [50, -18], [38, -16], [31, -5], [25, -8], [18.5, -15], [11, -15], [3, -15]], w: 3 },
-    { id: 'basin', name: 'Drained basin', pts: [[4, 56], [3, 44], [-3, 33], [4, 23], [0, 14], [0, 2], [0, -3], [0, -8], [0, -12]], w: 4, when: { low: 1, mid: 0.7, high: 0 } },
-    { id: 'harbour', name: 'Harbour mouth', pts: [[-4, 58], [2, 40], [-2, 26], [0, 12], [0, 3], [0, -3], [0, -8], [0, -12]], w: 4, when: { low: 0, mid: 0, high: 1 }, swim: 1, land: 3 }],
-  fly: [[-20, 58], [22, 56]], glow: '#ffc873' };
+  const inTown = town(x, z), cliff = smooth(1.0, 1.9, s), up = y > 5 ? 1 : 0; let w = [0, 0, 0, 0], col; const n0 = noise3(x * 0.15, 0, z * 0.15) * 0.5 + 0.5, sand = mixc(hex('#b99a8c'), hex('#6f6690'), smooth(-0.4, -2.6, y)), pave = mixc(hex('#a79fb0'), hex('#7f7f9c'), n0), grass = mixc(hex('#5f9a72'), hex('#3f7a74'), noise3(x * 0.09, 3, z * 0.09) * 0.5 + 0.5), rock = mixc(hex('#7d7494'), hex('#544d74'), noise3(x * 0.2, y * 0.4, z * 0.2) * 0.5 + 0.5);
+  const verge = smooth(0.18, 0.5, noise3(x * 0.16, 12, z * 0.16) + (path(WEST, 5.2)(x, z) > 0 && path(EAST, 5.2)(x, z) > 0 && court(x, z) > 1 ? 0.25 : -0.45)) * (inTown < -1 ? 1 : 0) * (y < 2.2 ? 1 : 0);
+  if (cliff > 0.02 && y > COURT + 0.3) { w[2] = cliff; col = rock; } else if (cliff > 0.02) { w[3] = cliff * 0.95; w[2] = cliff * 0.1; col = mixc(hex('#9a90a8'), hex('#57506f'), smooth(1.4, -1, y)); }
+  const f = 1 - cliff; if (up) w[0] += f; else if (inTown < 0.3 && y > 1.2) { w[3] += f * (1 - verge); w[0] += f * verge; } else if (y > FLOOR + 0.1 && Math.abs(x) < 5.2 && z < 16) w[3] += f; else w[1] += f;
+  const flat = w[1] > w[0] && w[1] > w[3] ? sand : mixc(pave, grass, up ? 1 : verge); col = col ? mixc(flat, col, cliff) : flat; return { col, w }; };
+const R = rng(11), P = [], add = (m, x, z, yaw = 0, s = 1, o = {}) => { const q = { m, x: +x.toFixed(2), z: +z.toFixed(2), yaw: +(yaw * Math.PI / 180).toFixed(3), s: +s.toFixed(3), ...o }; if (q.t === undefined) delete q.t; P.push(q); return q; };
+const TINT = ['#9a7fa6', '#b06a7c', '#a8937c', '#5f8fa6', '#7f74b8', '#b88350'], A = ['houseA', 1.95, { box: [2.05, 2.5], hgt: 8 }], B = ['houseB', 2.7, { box: [2.8, 2.4], hgt: 8 }], C = ['houseC', 1.65, { box: [1.75, 2.3], hgt: 9 }];
+const CORAL = '#ff5f86', TEAL = '#3ff0e0', VIO = '#a77bff', AMB = '#ffb347', MURK = '#ff4a78', dry = (x, z) => town(x, z) < -1.6 && court(x, z) > 0.2;
+// the gates the Murk pour out of
+add('maw', -41.2, 31.5, 170, 1, { t: MURK, r: 0, col: [[3.9, 0, 1.2], [-3.9, 0, 1.2]], gate: 'west' }); add('maw', 46.6, 18.6, 205, 1, { t: MURK, r: 0, col: [[3.9, 0, 1.2], [-3.9, 0, 1.2]], gate: 'east' }); add('maw', 2.6, 53.5, 180, 1.25, { t: MURK, y: -3.4, r: 0, gate: 'basin' });
+// terraces: round the back of the court, then both sides of both streets
+const arc = Array.from({ length: 15 }, (_, i) => { const a = (-84 + i * 12) * Math.PI / 180; return [Math.sin(a) * 17.6, -4.5 - Math.cos(a) * 15.5]; }); { let i = 0; const L = [B, C, A, C, B, A, C, B, A, C, A, B]; let s = 3.2; const seg = [0]; for (let k = 1; k < arc.length; k++) seg.push(seg[k - 1] + Math.hypot(arc[k][0] - arc[k - 1][0], arc[k][1] - arc[k - 1][1])); while (s < seg.at(-1) - 3) { const [m, w, q] = L[i % L.length], d = s + w; let k = 0; while (k < seg.length - 2 && seg[k + 1] < d) k++; const f = (d - seg[k]) / (seg[k + 1] - seg[k]), x = arc[k][0] + (arc[k + 1][0] - arc[k][0]) * f, z = arc[k][1] + (arc[k + 1][1] - arc[k][1]) * f; if (z < -9.2) add(m, x, z, Math.atan2(-x, -6 - z) * 180 / Math.PI, 1, { ...q, t: TINT[i % 6], r: w + 0.3 }); i++; s += w * 2 + 0.25; } }
+terrace(add, P, WEST, 7.3, [A, C, B, A, B, C], { tint: TINT, seed: 1, from: 5, to: 36, ok: dry }); terrace(add, P, WEST, -7.3, [C, B, A, C], { tint: TINT, seed: 3, from: 9, to: 33, ok: dry }); terrace(add, P, EAST, -7.3, [B, C, A, A, C, B], { tint: TINT, seed: 2, from: 5, to: 37, ok: dry }); terrace(add, P, EAST, 7.3, [C, A, B, C], { tint: TINT, seed: 5, from: 8, to: 35, ok: dry });
+const free = (x, z, r) => !P.some((p) => p.r && Math.hypot(p.x - x, p.z - z) < p.r + r);
+add('gatehouse', -18.6, -1.5, 69, 1, { r: 0, col: [[5.1, 0, 1.45], [-5.1, 0, 1.45]] }); add('gatehouse', 19.4, -8.6, -84, 1, { r: 0, col: [[5.1, 0, 1.45], [-5.1, 0, 1.45]] });
+// light: posts, strings across the streets, neon on the walls, braziers round the court
+for (const [L, a, b] of [[WEST, 5.0, 9], [EAST, 5.0, 9]]) for (const sd of [1, -1]) walk(L, b, a * sd, (x, z, y, s, i) => { if (town(x, z) < -0.8 && court(x, z) > 1.5 && free(x, z, 0.2)) add('lamppost', x, z, y - 90, 1, { r: 0.4, c: 0.3, glow: 1 }); }, { from: sd > 0 ? 6 : 10.5, to: 34 });
+for (const [L, n] of [[WEST, 0], [EAST, 3]]) walk(L, 7.2, 0.01, (x, z, y, s, i) => add('lights', x, z, y, 1.12, { y: TOWN + 4.9, t: [AMB, CORAL, TEAL, VIO][(i + n) % 4] }), { from: 8, to: 33 });
+for (const [L, off, from, k] of [[WEST, 4.75, 11, 0], [WEST, -4.75, 15, 2], [EAST, 4.75, 12, 1], [EAST, -4.75, 9, 3]]) walk(L, 8.4, off, (x, z, y, s, i) => { if (court(x, z) > 2) add(['neonFish', 'neonMug', 'neonAnchor', 'neonMoon'][(i + k) % 4], x, z, y + 180 * 0, 1.05, { y: TOWN + 3.3 }); }, { from, to: 32 });
+for (const [x, z] of [[-9.6, 2.8], [9.6, 2.6], [-6.2, 4.4], [6.2, 4.4]]) add('brazier', x, z, 0, 1.15, { r: 0.6, c: 0.45 });
+for (const [x, z, t] of [[-11.6, -12.6, VIO], [11.4, -13.6, VIO], [-5.2, -16.4, AMB], [5.4, -16.4, AMB]]) add('jellylamp', x, z, 0, 1.05, { r: 0.4, c: 0.3, t });
+// basin: cranes, wrecked boats, glowing growths and the quay wall
+add('crane', -15.6, 21, 90, 1, { r: 1.6, c: 1.4 }); add('crane', 16, 16.5, -100, 1, { r: 1.6, c: 1.4 }); add('bigAnchor', 9.4, -14.6, 200, 0.72, { r: 1.2, c: 1.0 });
+for (const [x, z, s, t, k] of [[-10.6, 15, 1, TEAL, 0], [10.7, 21, 1.1, CORAL, 1], [-10.4, 27, 1.25, VIO, 1], [10.4, 31, 1.2, TEAL, 0], [-9.2, 39, 1.4, CORAL, 0], [8.8, 43, 1.5, VIO, 1], [-7.4, 10.6, 0.8, VIO, 1], [7.5, 12, 0.85, TEAL, 0], [-10.9, 20.5, 0.8, AMB, 1], [10.9, 26, 0.8, AMB, 0]]) add(['lumeA', 'lumeB'][k], x, z, R() * 360, s, { t, r: 0.7 * s, c: 0.5 * s });
+for (const [x, z, s, y] of [[-35.4, 29.6, 1.1, 20], [-46.6, 27, 1.2, 200], [40.6, 20.4, 1.15, 60], [51.2, 13.6, 1.1, 250], [-7.4, 47, 1.5, 120], [11, 49, 1.6, 300], [-34, 23, 0.7, 100]]) add('tendril', x, z, y, s, { t: MURK, r: 0.9, c: 0.7 * s });
+[[-9.4, 31.5, 30, 0], [9.2, 36, 200, 1], [-8.4, 20, 110, 2]].forEach(([x, z, y, i]) => add('boat', x, z, y, 1.15, { t: ['#ff8a72', '#8fd3cc', '#ffe3a0'][i], float: 1 })); add('sailboat', -19, 50, 160, 1.15, { t: '#ffb29a', float: 1 }); add('sailboat', 22, 47, 215, 1.2, { t: '#a6dcd6', float: 1 }); add('wraithship', 27, 62, 250, 1, { y: -1.2, far: 1, t: '#6f5a8c' });
+const decks = [], deck = (x, z, yaw, n) => { const c = Math.cos(yaw * Math.PI / 180), s = Math.sin(yaw * Math.PI / 180); for (let i = 0; i < n; i++) add('pier', x + s * 4 * i, z + c * 4 * i, yaw, 1, { y: TOWN }); decks.push([+(x + s * 2 * (n - 1)).toFixed(2), +(z + c * 2 * (n - 1)).toFixed(2), 1.5, 2 * n, +(yaw * Math.PI / 180).toFixed(3), TOWN, TOWN]); }; deck(-10.6, 24.4, 90, 1); deck(10.6, 9.6, -90, 1);
+// street clutter stacked against the walls, never on the road
+let n = 0; for (let i = 0; i < 900 && n < 62; i++) { const x = -50 + R() * 102, z = -22 + R() * 54; if (!dry(x, z) || path(WEST, 4.3)(x, z) < 0 || path(EAST, 4.3)(x, z) < 0 || path(WEST, 6.4)(x, z) * path(EAST, 6.4)(x, z) > 0 && R() < 0.5 || !free(x, z, 0.75)) continue; const k = ['crate', 'barrel', 'pots', 'crate', 'barrel', 'planter', 'glowcapS', 'bush'][Math.floor(R() * 8)], s = 0.9 + R() * 0.3; add(k, x, z, R() * 360, s, k === 'glowcapS' ? { r: 0.6, t: [TEAL, VIO, CORAL][n % 3] } : { r: 0.7, c: k === 'pots' ? 0.9 : 0.55 }); n++; }
+for (const [x, z, y] of [[-25.4, 8.6, 140], [26.4, 3.2, 230], [-13.4, -9.4, 60], [13.6, -1.4, 250]]) if (free(x, z, 1.2)) add('stall', x, z, y, 1, { r: 1.7, box: [1.45, 0.8], hgt: 2.6 });
+for (const z of [6, 11, 16, 21, 27]) for (const x of [-13.2, 13.2]) if (free(x, z, 0.3)) add('bollard', x, z, R() * 360, 1, { r: 0.4, c: 0.35 });
+for (let i = 0; i < 46; i++) { const x = -54 + R() * 108, z = -27 - R() * 9; if (land.height(x, z) > 6) add(['pine', 'bush', 'glowcap', 'crystal', 'pine'][i % 5], x, z, R() * 360, 0.8 + R() * 0.5, { r: 0.8, t: [TEAL, VIO, CORAL][i % 3] }); } for (let i = 0; i < 26; i++) { const e = i % 2 ? 1 : -1, x = e * (52.5 + R() * 4), z = -24 + R() * 44; add(['pine', 'glowcap', 'bush'][i % 3], x, z, R() * 360, 0.8 + R() * 0.5, { r: 0.8, t: [VIO, TEAL][i % 2] }); }
+for (const sd of [town, court]) trace(sd, land, 1.62, (x, z, yaw) => add('kerb', x, z, yaw, 1, { y: (sd === court ? COURT : TOWN) - 0.2 }), { ok: (x, z) => Math.abs(x) < 50 && z > -25 && z < 36 && (sd !== court || z > -12) });
+add('lighthouse', 74, 86, 0, 1.35, { y: 2, far: 1 }); add('seastack', 70, 90, 40, 1, { y: -6, far: 1 }); add('seastack', -72, 84, 160, 1.3, { y: -6, far: 1 }); add('seastack', -24, 132, 220, 1.7, { y: -6, far: 1 }); add('seastack', 30, 150, 20, 1.3, { y: -6, far: 1 });
+export default { id: 'quay', name: "Cobbler's Quay", land, paint, wall: (x, z) => (town(x, z) < 1.4 && z > -24 && Math.abs(x) < 50) || court(x, z) < 1.2 ? 1 : 0, props: P, decks, tide: { low: -1.5, mid: -0.25, high: 0.95 }, lamp: [0, -6], start: [[-2.5, 1.2], [2.5, 1.2], [-5, 0.2], [5, 0.2]], bounds: [-50, -22, 52, 50],
+  lanes: [{ id: 'west', name: 'Lantern Row', pts: WEST, w: 2.9 }, { id: 'east', name: 'Tide gate', pts: EAST, w: 2.9 }, { id: 'basin', name: 'Drained basin', pts: BASIN, w: 3.6, when: { low: 1, mid: 0.7, high: 0 } }, { id: 'harbour', name: 'Harbour mouth', pts: HARB, w: 3.6, when: { low: 0, mid: 0, high: 1 }, swim: 1, land: 3 }], fly: [[-22, 54], [24, 52]], glow: '#ffc873' };
