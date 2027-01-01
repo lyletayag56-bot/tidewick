@@ -43,7 +43,7 @@ export class World {
   get fury() { return this.phase === 'wave' ? 1 + Math.max(0, this.phaseT - 270) / 40 : 1; } // a wave that drags on turns on the lamp, so nobody is stuck in a fight they can neither win nor lose
   get lastWave() { return this.mode === 'night' ? 1e9 : this.waves.length - 1; }
   _forecast() { // which lanes the coming wave will use, and how much of it
-    const [tide, mix, only] = this.waveDef(this.wave); let L = this.lanes.filter((l) => this.open(l, tide) > 0); if (only) L = L.filter((l) => only.includes(l.id)); this.plan = { tide, mix, lanes: L, boss: Object.keys(mix).find((k) => ENEMIES[k].boss) };
+    const [tide, mix, only] = this.waveDef(this.wave); let L = this.lanes.filter((l) => this.open(l, tide) > 0); if (only) L = L.filter((l) => only.includes(l.id)); this.plan = { tide, mix, lanes: L, boss: Object.keys(mix).find((k) => ENEMIES[k].boss), wave: this.wave }; this.plan.queue = this.home ? [] : E.schedule(this, mix, L);
   }
   _wrecks() { // salvage exposed by the low tide
     this.picks = this.picks.filter((p) => p.k !== 'chest'); if (this.tide !== 'low') return; const b = this.map.bounds; let n = 0;
@@ -94,7 +94,7 @@ export class World {
   glass(pi, atLeast = 0) { const g = rollGlass({ tier: this.tier, luck: this.heroes[pi].S.luck, atLeast: Math.min(5, atLeast + (this.diff.odds.findIndex((v) => v > 0))) }); this.haul[pi].push(g); this.ev('glass', { pi, item: g }); }
   // ---- phases ----
   start() { // the bell: build phase ends
-    this.phase = 'wave'; this.phaseT = 0; this.save(); const [tide, mix] = this.waveDef(this.wave); this.queue = E.schedule(this, mix, this.plan.lanes); this.total = this.queue.length; this.dead = 0; for (const h of this.heroes) { h.ghost = null; h.wick = 1; h.streak = 0; } this.ev('wave', { n: this.wave + 1, boss: this.plan.boss });
+    this.phase = 'wave'; this.phaseT = 0; this.save(); if (this.plan.wave !== this.wave || !this.plan.queue) { const q = this.tide; this._forecast(); void q; } this.queue = this.plan.queue; this.plan.queue = null; this.total = this.queue.length; this.dead = 0; for (const h of this.heroes) { h.ghost = null; h.wick = 1; h.streak = 0; } this.ev('wave', { n: this.wave + 1, boss: this.plan.boss });
   }
   endWave() {
     this.ev('clear', { n: this.wave + 1 }); this.cnt('waves'); for (let i = 0; i < this.np; i++) if (this.wave % 2 === 1 || Math.random() < 0.3) this.glass(i); for (const t of this.towers) t.kw = 0; for (let i = 0; i < this.np; i++) { this.gain(i, 60 + this.wave * 14); this.xp[i] += Math.round((30 + this.wave * 12) * this.diff.xp * this.mk); } for (const h of this.heroes) { if (h.down) H.revive(this, h); h.hp = h.S.hp; h.nerve = 100; }
