@@ -38,7 +38,7 @@ export class World {
     } return this.waves[i];
   }
   get hpK() { return this.diff.hp * this.mk; }
-  get dmgK() { return this.diff.dmg * Math.sqrt(this.mk) * (1 + 0.05 * this.wave); }
+  get dmgK() { return this.diff.dmg * Math.sqrt(this.mk) * (1 + 0.05 * this.wave) * this.fury; }
   get lampK() { return this.diff.lamp * Math.sqrt(this.mk) * (1 + 0.05 * this.wave) * this.fury; }
   get fury() { return this.phase === 'wave' ? 1 + Math.max(0, this.phaseT - 270) / 40 : 1; } // a wave that drags on turns on the lamp, so nobody is stuck in a fight they can neither win nor lose
   get lastWave() { return this.mode === 'night' ? 1e9 : this.waves.length - 1; }
@@ -121,7 +121,7 @@ export class World {
     this.t += dt; this.phaseT += dt; for (const m of this.meter) { m.idle += dt; if (m.idle < 4 && m.sum) m.t += dt; } if (this.home) { for (let i = 0; i < this.np; i++) { this.salvage[i] = 9999; this.heroes[i].flare = Math.min(100, this.heroes[i].flare + dt * 14); } } this.lamp.hit = Math.max(0, this.lamp.hit - dt); const tw = this.map.tide[this.tide], dw = tw - this.water; if (Math.abs(dw) > 0.004) { this.water += Math.sign(dw) * Math.min(Math.abs(dw), dt * (0.12 + Math.abs(dw) * 0.35)); this._floes(); }
     if (this.over === 'lose') dt *= 0.25; for (const h of this.heroes) H.update(this, h, dt, inputs[h.pi]);
     if (this.phase === 'build' && !this.home) { if (this.ready.every((r, i) => r || this.heroes[i].bot) && this.phaseT > 0.5 && this.ready.some((r) => r)) this.start(); else if (this.mode === 'night' && this.phaseT > 40) this.start(); }
-    if (this.gifts) for (const g of this.gifts) g.t += dt; if (this.phase === 'wave') { E.spawn(this, dt); if (!this.queue.length && !this.enemies.length) this.endWave(); }
+    if (this.gifts) for (const g of this.gifts) g.t += dt; if (this.phase === 'wave' && this.phaseT > 270 && this.furyW !== this.wave) { this.furyW = this.wave; this.say('The tide is turning. The Murk hit harder with every moment.'); } if (this.phase === 'wave') { E.spawn(this, dt); if (!this.queue.length && !this.enemies.length) this.endWave(); }
     for (const e of this.enemies) E.update(this, e, dt); E.separate(this); for (const a of this.allies) A.update(this, a, dt); for (const t of this.towers) T.update(this, t, dt); this._shots(dt); this._zones(dt); this._picks(dt);
     if (this.enemies.some((e) => e.dead)) this.enemies = this.enemies.filter((e) => !e.dead); if (this.allies.some((a) => a.gone)) this.allies = this.allies.filter((a) => !a.gone); if (this.towers.some((t) => t.gone)) { this.towers = this.towers.filter((t) => !t.gone); T.relink(this); }
   }
