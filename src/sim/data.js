@@ -107,7 +107,7 @@ export const DIFFS = [
   { name: 'Stormy', need: 1000, hp: 9.5, dmg: 3.4, lamp: 2, n: 1.2, gap: 0.45, mut: 0.09, xp: 4, pearls: 3, prizes: 4, odds: [0, 44, 35, 15, 5, 1, 0] },
   { name: 'Maelstrom', need: 2300, hp: 19, dmg: 5.6, lamp: 2.5, n: 1.3, gap: 0.35, mut: 0.11, xp: 7, pearls: 5, prizes: 4, odds: [0, 20, 42, 26, 10, 2, 0] },
   ...['I', 'II', 'III', 'IV', 'V', 'VI'].map((r, i) => ({ name: 'Abyss ' + r, abyss: i + 1, need: [4200, 7000, 11000, 17000, 27000, 42000][i], hp: [35, 60, 100, 160, 244, 360][i], dmg: [8.6, 12.8, 18.5, 27, 39, 56][i], lamp: 2.8 + i * 0.3, n: 1.35 + i * 0.05, gap: 0.28, mut: 0.13 + i * 0.018, xp: 10 + i * 4, pearls: [7.5, 11, 16, 23, 33, 47][i], prizes: 4 + Math.ceil(i / 2), odds: [[0, 0, 50, 32, 14, 3.5, 0.5], [0, 0, 39, 36, 18.5, 5.4, 1.1], [0, 0, 27, 40, 24, 7.3, 1.7], [0, 0, 0, 54, 33, 10.4, 2.6], [0, 0, 0, 44, 38, 14, 4], [0, 0, 0, 33, 42, 18.5, 6.5]][i] })),
-].map((d, id) => ({ id, col: ['#3fc7b0', '#4a9fe0', '#6b7fb0', '#7d57c2', '#a044b4', '#b83c98', '#c93579', '#d6305a', '#e02f3c', '#ea3a1e'][id], ...d }));
+].map((d, id) => ({ id, tough: [1.35, 1.8, 1.9, 1.9, 1.85, 1.75, 1.65, 1.6, 1.6, 1.6][id], col: ['#3fc7b0', '#4a9fe0', '#6b7fb0', '#7d57c2', '#a044b4', '#b83c98', '#c93579', '#d6305a', '#e02f3c', '#ea3a1e'][id], ...d }));
 // what the Murk turns into as the weather worsens; each level brings a new one and keeps the rest
 export const MUTES = {
   crusted: { name: 'Crusted', from: 1, desc: 'A barnacle crust soaks up the first hits.', col: '#d8dcc4' },

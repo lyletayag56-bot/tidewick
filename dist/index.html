@@ -111,6 +111,8 @@ button{font:700 1em/1.1 "Alegreya Sans","Segoe UI",sans-serif;color:var(--ink);b
 .view:not(.nar):not(.hastouch) .ask{left:calc(50% + 17.5em);bottom:11em;max-width:20em}.view .tip{max-width:min(19em,62%)}
 .mates{position:absolute;right:12px;top:calc(68px + var(--us)*11.4px);display:grid;gap:.4em;font-size:calc(var(--us)*.95px)}.mate{display:flex;align-items:center;gap:.5em;padding:.3em .7em .3em .3em;border:.13em solid transparent;border-radius:2em;background:linear-gradient(rgba(18,9,36,.86),rgba(18,9,36,.86)) padding-box,var(--brass) border-box}.mate .face{width:2.6em;height:2.6em;border-radius:50%;border:.16em solid var(--pc);background:radial-gradient(circle at 50% 35%,var(--ec),#1a0f30 80%) center 25%/118%}.mate small{display:block;font:700 .82em/1.1 "Alegreya Sans";opacity:.85}.mate .bar{width:7em;height:.62em;margin-top:.2em}.mate .bar i{background:linear-gradient(90deg,#a90f2e,#ff4a3d 70%,#ff8a5c)}.mate.off{filter:grayscale(1);opacity:.6}
 .panel kbd,.box kbd{background:#fff3e2;color:#22122f;border:0}
+@media(max-width:620px){.tws button{font-size:12.5px;padding:6px 2px}.tws{gap:5px}}
+@media(max-height:520px){.panel .crew{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.panel .crew button{padding:3px 1px;font-size:11px;min-height:0}.panel .crew .im{width:100%;height:40px}.tws button{grid-template-columns:auto 1fr;justify-items:start;align-items:center;font-size:12.5px;padding:4px}.tws .im{width:32px;height:32px}}
 
 </style>
 </head>
@@ -28010,7 +28012,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
     { name: "Stormy", need: 1e3, hp: 9.5, dmg: 3.4, lamp: 2, n: 1.2, gap: 0.45, mut: 0.09, xp: 4, pearls: 3, prizes: 4, odds: [0, 44, 35, 15, 5, 1, 0] },
     { name: "Maelstrom", need: 2300, hp: 19, dmg: 5.6, lamp: 2.5, n: 1.3, gap: 0.35, mut: 0.11, xp: 7, pearls: 5, prizes: 4, odds: [0, 20, 42, 26, 10, 2, 0] },
     ...["I", "II", "III", "IV", "V", "VI"].map((r, i) => ({ name: "Abyss " + r, abyss: i + 1, need: [4200, 7e3, 11e3, 17e3, 27e3, 42e3][i], hp: [35, 60, 100, 160, 244, 360][i], dmg: [8.6, 12.8, 18.5, 27, 39, 56][i], lamp: 2.8 + i * 0.3, n: 1.35 + i * 0.05, gap: 0.28, mut: 0.13 + i * 0.018, xp: 10 + i * 4, pearls: [7.5, 11, 16, 23, 33, 47][i], prizes: 4 + Math.ceil(i / 2), odds: [[0, 0, 50, 32, 14, 3.5, 0.5], [0, 0, 39, 36, 18.5, 5.4, 1.1], [0, 0, 27, 40, 24, 7.3, 1.7], [0, 0, 0, 54, 33, 10.4, 2.6], [0, 0, 0, 44, 38, 14, 4], [0, 0, 0, 33, 42, 18.5, 6.5]][i] }))
-  ].map((d, id) => ({ id, col: ["#3fc7b0", "#4a9fe0", "#6b7fb0", "#7d57c2", "#a044b4", "#b83c98", "#c93579", "#d6305a", "#e02f3c", "#ea3a1e"][id], ...d }));
+  ].map((d, id) => ({ id, tough: [1.35, 1.8, 1.9, 1.9, 1.85, 1.75, 1.65, 1.6, 1.6, 1.6][id], col: ["#3fc7b0", "#4a9fe0", "#6b7fb0", "#7d57c2", "#a044b4", "#b83c98", "#c93579", "#d6305a", "#e02f3c", "#ea3a1e"][id], ...d }));
   var MUTES = {
     crusted: { name: "Crusted", from: 1, desc: "A barnacle crust soaks up the first hits.", col: "#d8dcc4" },
     swift: { name: "Riptide", from: 2, desc: "Runs half again as fast.", col: "#5fe0ff" },
@@ -33490,7 +33492,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
   }
   var TUNE = globalThis.TW_TUNE || 1;
   function make2(w, id, lane, o = {}) {
-    const d = ENEMIES[id], hpK = 1.3 * TUNE * w.hpK * (0.8 - 0.028 * w.tier + (0.14 + 0.0105 * w.tier) * w.wave) * (1 + (d.boss ? 0.6 : 0.2) * (w.np - 1)) * (d.boss ? 0.62 : 1), [x0, z0] = lane ? lane.pts[0] : [o.x, o.z], plain = d.boss || d.still || id === "raft" || o.small, el2 = !plain && w.wave > 1 && Math.random() < 0.035 + w.tier * 8e-3, mute = plain || !w.mutes.length ? null : o.mute ?? (Math.random() < w.diff.mut ? mutate(w, d) : null), k = o.k ?? (d.boss ? 1.12 : d.still ? 1 : (d.big ? 1.15 : 1.24) * rnd(1.1, 0.94)) * (el2 ? 1.3 : mute ? 1.1 : 1) * (o.small ? 0.68 : 1), hp = d.hp * classOf(d).hp * hpK * (el2 ? 2.6 : 1) * (o.small ? 0.35 : 1);
+    const d = ENEMIES[id], hpK = 1.3 * TUNE * w.diff.tough ** (d.light ? 0.6 : d.big || d.boss ? 1.12 : 1) * w.hpK * (0.8 - 0.028 * w.tier + (0.14 + 0.0105 * w.tier) * w.wave) * (1 + (d.boss ? 0.6 : 0.2) * (w.np - 1)) * (d.boss ? 0.62 : 1), [x0, z0] = lane ? lane.pts[0] : [o.x, o.z], plain = d.boss || d.still || id === "raft" || o.small, el2 = !plain && w.wave > 1 && Math.random() < 0.035 + w.tier * 8e-3, mute = plain || !w.mutes.length ? null : o.mute ?? (Math.random() < w.diff.mut ? mutate(w, d) : null), k = o.k ?? (d.boss ? 1.12 : d.still ? 1 : (d.big ? 1.15 : 1.24) * rnd(1.1, 0.94)) * (el2 ? 1.3 : mute ? 1.1 : 1) * (o.small ? 0.68 : 1), hp = d.hp * classOf(d).hp * hpK * (el2 ? 2.6 : 1) * (o.small ? 0.35 : 1);
     const e = { id: w.nid++, kind: id, d, lane, seg: 0, off: rnd(1, -1) * ((lane?.w || 1) * 0.8), x: o.x ?? x0 + rnd(1.5, -1.5), z: o.z ?? z0 + rnd(1.5, -1.5), y: 0, vx: 0, vz: 0, vy: 0, kx: 0, kz: 0, yaw: 0, hp, max: hp, k, r: d.r * k, el: el2, air: 0, stun: 0, slow: 0, slowT: 0, wet: 0, burn: 0, burnD: 0, burnT: 0, flash: 0, cd: rnd(d.atk), wind: 0, atk: 9, aggro: -1, aggT: 0, left: 999, sh: 0, float: 0, t: 0, ph: rnd(10), hurtT: 9, frozen: 0, vuln: 0, armor: 0, lureT: 0, ...o, mute };
     if (mute) {
       if (mute === "crusted") e.sh = hp * 0.5;
@@ -36200,7 +36202,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
       }).join("")}</div>
       <div class="dh"><h3>Difficulty</h3><div class="seg"><button data-a="mode" data-v="voyage" class="${night ? "" : "on"}">Seven waves</button><button data-a="mode" data-v="night" class="${night ? "on" : ""}" ${p.best[s.map] === void 0 ? 'disabled title="Win this map once first"' : ""}>Long Night</button></div></div>
       <div class="ladder">${DIFFS.filter((d) => !d.abyss).map(rung).join("")}<span class="ab"><b>Abyss</b>${DIFFS.filter((d) => d.abyss).map(rung).join("")}</span></div>
-      <div class="fc ${shut ? "shut" : ""}" style="--d:${D2.col}"><div class="fm"><b>${D2.name}</b><p>${s.diff ? `The Murk is ${num(D2.hp)} times as tough as at Calm and hits ${num(D2.dmg)} times as hard.` : "The Murk at its mildest. Learn the ropes here."}</p>${nu ? `<p class="mu"><i style="background:${MUTES[nu].col}"></i><b>New: ${MUTES[nu].name} Murk.</b> ${MUTES[nu].desc}</p>` : s.diff ? '<p class="mu">Every kind of changed Murk, and more of them.</p>' : ""}</div>
+      <div class="fc ${shut ? "shut" : ""}" style="--d:${D2.col}"><div class="fm"><b>${D2.name}</b><p>${s.diff ? `The Murk is ${num(+(D2.hp * D2.tough / DIFFS[0].tough).toPrecision(2))} times as tough as at Calm and hits ${num(D2.dmg)} times as hard.` : "The Murk at its mildest. Learn the ropes here."}</p>${nu ? `<p class="mu"><i style="background:${MUTES[nu].col}"></i><b>New: ${MUTES[nu].name} Murk.</b> ${MUTES[nu].desc}</p>` : s.diff ? '<p class="mu">Every kind of changed Murk, and more of them.</p>' : ""}</div>
       <div class="fl"><span>Items dropped here</span><b class="pow">Power ${num(lo)} to ${num(hi)}</b><div class="odds" title="${RARITY.map((r, i) => D2.odds[i] ? `${r.name} ${D2.odds[i]}%` : "").filter(Boolean).join(", ")}">${RARITY.map((r, i) => D2.odds[i] ? `<i style="flex:${Math.max(1.6, D2.odds[i])};background:${r.col}"></i>` : "").join("")}</div><p>${fl ? `Nothing below ${RARITY[fl].name}. ` : ""}${rare >= 0.5 ? `${rare < 10 ? rare.toFixed(1).replace(".0", "") : Math.round(rare)}% are Pearled or rarer.` : "Mostly plain, with a few good finds."}</p>${first && !night ? `<p class="fw">First win: a ${RARITY[Math.min(5, fl + 3)].name} item or better.</p>` : ""}</div>
       <div class="fg f${fit}"><span>${need ? `<b>${crew.length > 1 ? "Weakest gear" : "Your gear"} ${num(have)}</b>, ${num(need)} advised` : "<b>No gear needed</b>"}</span><div><i style="width:${Math.min(100, need ? have / need * 100 : 100).toFixed(0)}%"></i></div><b>${["Too weak yet", "A stretch", "Ready"][fit]}</b></div></div>
       <h3 id="players">Players</h3><div class="party">${[0, 1, 2, 3].map((i) => {
@@ -37084,7 +37086,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
           else if (!T.flare && h.flare >= 100) k = "flare";
         }
       }
-      if (h.ghost && v.p.dev.type === "touch") k = null;
+      if (v.p.dev.type === "touch" && (h.ghost || v.askS)) k = null;
       if (v.tipK !== k) {
         v.tipK = k;
         v.tip.hidden = !k;

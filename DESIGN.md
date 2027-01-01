@@ -12,10 +12,14 @@ tide drags the Murk ashore to snuff it. Players are Lampkeepers: build contrapti
    Each hero owns one element, so co-op (or swapping hero in the build phase) makes better defences.
 
 ## Heroes (each: primary, secondary, Q, E, R, dodge, 4 contraptions)
-- Brigg, bosun (Iron): anchor on a chain. Tank. Yellow oilskins, silver braid.
-- Tansy Wick, lampwright (Flame): lamplighter's pole. Ranged fire/light. Coral cape, lantern backpack, match hairpins.
-- Fathom, diver (Storm): bubble cannon and eels. Control. Copper helmet, teal portholes.
-- Pip Merrow, kitewright (Wind): pinwheels. Fast, double jump and glide. White/indigo, vermilion scarf, kite on back.
+- Brigg, bosun (Iron): anchor on a chain. Tank. Storm captain in navy and brass, hat shaped like a hull, one shoulder guarded by an anchor fluke, molten anchor.
+- Tansy Wick, lampwright (Flame): a caged sun on a staff. Ranged fire and light. Flame for hair in an iron ring, coral coat, fire tank.
+- Fathom, diver (Storm): bubble cannon and eels. Control. Hulking brass suit under a globe of lit water, with the eel at the wheel.
+- Pip Merrow, kitewright (Wind): a pinwheel the size of a cartwheel. Fast, double jump and glide. Swallow mask, swallow kite on the back, twin-tailed scarf.
+- Sable, gunner (Powder): rifle of glowing lenses. Long range, marks and smoke. Plumed hat, raven mantle with lit tips.
+- Nan Morrow, lamp-widow (Spirit): fish-bone lantern and ghost crew. Antler crown of ghost flames, torn veil slung with glass floats, mist at the hem.
+- Gasket, boiler (Steam): piston fists. Heat that builds and vents. Orange boiler with fire front and back, smokestack shoulder, a gull in a hard hat.
+- Isla, reef-keeper (Bloom): reef scythe and seeds. Roots, walls, healing. Coral fan crown, kelp hair lit at the tips, shell pauldrons.
 
 ## Resources
 Salvage = build currency. Nerve = ability energy. Rigging = shared build cap. Pearls = meta currency.
@@ -28,7 +32,7 @@ Bosses: Old Hullabaloo (hermit crab in a ship's stern), The Bellwether (angler w
 nautilus), The Undertow (kraken).
 
 ## Maps
-Cobbler's Quay (dusk harbour), Kelpwood Shallows (noon lagoon), Rimebell Shelf (aurora ice), The Wrackyard (storm, wrecks).
+Cobbler's Quay (lantern streets), Kelpwood Shallows (glowing kelp ravines), Rimebell Shelf (crystal ice and a bell bridge), The Wrackyard (streets of wrecked ships), and Tidewick Harbour, the hub.
 
 ## Tech
 tools/: Node build. SDF sculpts -> surface nets -> meshopt simplify -> AO bake -> packed binary, embedded in one HTML file.
