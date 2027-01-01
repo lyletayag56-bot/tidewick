@@ -55,8 +55,8 @@ function geyser() {
   // 1: more jets   2: fins stand up all round   3: a ring of water hangs over it
   light(s, 'up1', (m, hi) => { for (let i = 0; i < 6; i += hi ? 1 : 2) m.tongue(pol(i * PI / 3 + 0.3, 0.43, 0.10), 0.21, 0.055, [0, 0], [HOT, '#c8fff4', DEEP], hi, i); });
   mesh(s, up(2, gloss(0.85)), (m, hi) => { for (let i = 0; i < 9; i++) { const a = 0.55 + i * 0.66; m.plate((x, y, z) => add(pol(a, 0.80 + y * 0.22 + z, 0.14 + y * 0.9 - z * 0.24), pol(a + PI / 2, 1, 0), x), [[-0.16, 0], [-0.13, 0.16], [0.02, 0.33], [0.06, 0.14], [0.13, 0.02]], 0.012, (x, y) => y > 0.2 ? '#58e8dc' : '#0e6a8a', '#0e6a8a', { thin: 1 }); } }); light(s, 'up2', (m) => { for (let i = 0; i < 9; i++) { const a = 0.55 + i * 0.66; m.rod(pol(a - 0.02, 0.84, 0.16), pol(a + 0.02, 0.895, 0.44), 0.02, 0.004, 3, CORE, HOT); } });
-  light(s, 'halo', (m, hi) => { const n = hi ? 24 : 10; m.skin(Array.from({ length: n + 1 }, (_, i) => { const a = i / n * TAU, y = 0.36 + 0.035 * sin(a * 6), p = pol(a, 0.50, y), o = pol(a, 1, 0); return [add(p, o, 0.045), add(p, [0, 1, 0], 0.035), add(p, o, -0.045), add(p, [0, 1, 0], -0.035)]; }), (t, u, i, j) => j === 1 ? '#c8fff4' : j === 3 ? DEEP : HOT, { smooth: true }); for (let i = 0; i < 6; i++) { const p = pol(i * PI / 3 + 0.26, 0.50, 0.44); m.gem((x, y, z) => add(p, [x, y, z]), 0.035, 0.065, 0.035, 4, ['#e8fff8', CORE, HOT]); } });
-  pennant(s, 0.62, 0.10, -0.50, 'root', 0.40); return s;
+  light(s, 'halo', (m, hi) => { const n = hi ? 24 : 10; m.skin(Array.from({ length: n + 1 }, (_, i) => { const a = i / n * TAU, y = 0.36 + 0.035 * sin(a * 6), p = pol(a, 0.50, y), o = pol(a, 1, 0); return [add(p, o, 0.045), add(p, [0, 1, 0], 0.035), add(p, o, -0.045), add(p, [0, 1, 0], -0.035)]; }), (t, u, i, j) => j === 1 ? '#c8fff4' : j === 3 ? DEEP : HOT, { smooth: true }); for (let i = 0; i < 6; i++) { const p = pol(i * PI / 3 + 0.26, 0.50, 0.44); m.gem((x, y, z) => add(p, [x, y - 0.03, z]), 0.035, 0.065, 0.035, 4, ['#e8fff8', CORE, HOT]); } });
+  pennant(s, -0.22, 0.08, -0.80, 'root', 0.34); return s;
 }
 
 // ---- Minnow Battery: six live torpedoes, tails out ----
