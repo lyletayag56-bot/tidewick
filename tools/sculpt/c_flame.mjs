@@ -80,6 +80,6 @@ function glare() {
   light(s, 'up1', (m, hi) => { for (let i = 0; i < 6; i++) m.gem(frame(pol((i + 0.5) * PI / 3, 0.62, 0.15)), 0.065, 0.11, 0.05, hi ? 5 : 4, SUN); });
   mesh(s, up(2, gloss(0.8)), (m, hi) => { for (let i = 0; i < 12; i++) { const a = (i + 0.5) * PI / 6, l = i % 2 ? 0.87 : 0.93, h = i % 2 ? 0.16 : 0.30; m.blade([pol(a, 0.70, 0.10), pol(a, 0.85, 0.10 + h * 0.35), pol(a + 0.05, l, 0.08 + h)], (t) => 0.10 * (1 - t * t) + 0.002, () => 0.024, hi ? 3 : 2, i % 2 ? CORAL : '#ffb840', i % 2 ? '#ff7a50' : '#ffe2a0', { up: pol(a + PI / 2, 1, 0) }); } }); light(s, 'up2', (m, hi) => m.ring(frame([0, 0.13, 0]), 0.755, 0.018, hi ? 24 : 12, 3, HOT));
   light(s, 'halo', (m, hi) => { for (let i = 0; i < 8; i++) { const a = i * PI / 4; m.gem(wall(a, 0.62, 0.36, 25), 0.065, 0.11, 0.11, 4, i % 2 ? SUN : [CORE, '#ff4a22', DEEP], { belt: 0.1 }); } m.ring(frame([0, 0.36, 0]), 0.62, 0.010, hi ? 20 : 9, 3, DEEP); });
-  pennant(s, 0.60, 0.08, -0.44, 'root', 0.40); return s;
+  pennant(s, -0.24, 0.07, -0.70, 'root', 0.35); return s;
 }
 export default () => [prism(), mortar(), hearth(), glare()];

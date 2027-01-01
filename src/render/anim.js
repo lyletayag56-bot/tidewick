@@ -87,7 +87,7 @@ export function tower(p, w, o, st, t, dt, col) {
     case 'breakwater': break;
     case 'harpoon': p.r('yaw', 0, y, 0).r('pitch', -o.pitch).t('pitch', 0, 0, -0.18 * rec).r('bowL', 0, 0.35 * rec, 0).r('bowR', 0, -0.35 * rec, 0); if (o.fire < 0.7) p.s('bolt', 0.01); else p.t('bolt', 0, 0, -0.3 * (1 - min(1, (o.fire - 0.7) * 3))); break;
     case 'scatter': p.r('yaw', 0, y, 0).t('pitch', 0, 0.05 * rec, -0.35 * rec).r('pitch', -0.16 * rec).r('wheelL', -rec * 0.8).r('wheelR', -rec * 0.8).t('yaw', 0, 0, 0); break;
-    case 'capstan': st.s = (st.s || 0) + dt * (0.4 + o.spin * 11) * slow; p.r('spin', 0, st.s, 0); for (let i = 0; i < 3; i++) p.r('arm' + i, (1 - o.spin) * 0.9 * cos(i * 2.0944), 0, -(1 - o.spin) * 0.9 * sin(i * 2.0944)); break;
+    case 'capstan': st.s = (st.s || 0) + dt * (0.4 + o.spin * 11) * slow; p.r('spin', 0, st.s, 0); for (let i = 0; i < 3; i++) { const a = i * 2.0944, q = (1 - o.spin) * (0.46 + 0.07 * sin(T * 1.7 + i * 2)); p.r('arm' + i, q * cos(a), 0, -q * sin(a)); } break;
     case 'prism': p.r('yaw', 0, y, 0).r('pitch', -o.pitch).r('lens', 0, 0, T * (1 + o.heat * 9)).s('lens', 1 + o.heat * 0.22); break;
     case 'mortar': p.r('yaw', 0, y, 0).r('pitch', 0.42 + 0.14 * rec).t('pitch', 0, -0.2 * rec, 0).s('pitch', 1 + 0.08 * rec, 1 - 0.12 * rec, 1 + 0.08 * rec); break;
     case 'hearth': p.s('flame', 1 + 0.08 * sin(T * 9) + 0.05 * sin(T * 13), 1 + 0.16 * sin(T * 7.3), 1 + 0.08 * sin(T * 11)).r('ring', 0, T * 0.9, 0).t('ring', 0, 0.06 * sin(T * 2), 0); break;
