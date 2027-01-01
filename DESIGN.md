@@ -65,17 +65,25 @@ Why: v1 rendered at 28% of pixels on 2x screens, flat clay surfaces, pink haze. 
 - Weather per level: `weather()` in `src/render/env.js`. Storm palette up to Maelstrom; the Abyss runs teal, violet, red.
 - A wave longer than four and a half minutes turns on the lamp, so no fight can hang.
 
-# Version 3, "Nightfall" (in progress). Why and what
-The player called v2 generic and linked a clip of a tower-defence brawler they enjoy. What that clip has and v2 lacked: a close, high camera where the
-arena fills the screen; a dark world where effects glow; enemy paths lit on the ground; packed clusters of lively towers; big silhouettes and weapons;
-per-tower builds with slots and large numbers. We take the concepts only. Names, characters, maps, shapes, colours and icons stay our own.
-1. LOOK. Every map is night. The Great Lamp, lanterns, sea-glow and contraptions are the light. Warm lamps against cool Murk. Camera high and close.
-2. MAPS. Tight arenas: lanes of 40 to 50 m between tall walls, a court round the lamp, no empty squares.
-3. FEEL. Hit pauses, wide slashes, trails, blasts, splats; hordes in packs; launches; kill streaks; Murk pushed into deep water drowns. Shown numbers are ten times the internal ones.
-4. CAST. Bigger weapons and silhouettes, glowing parts; Murk have glowing veins and eyes.
-5. BUILDS. Sea-glass: each contraption type has three sockets; glass changes how it fights. Lamp gifts: pick one of three after each wave.
-6. DISPLAY. Chunky bars, painted icons baked from our own shapes, clear prompts.
-7. ROTATIONS (from the second clip the player linked: a hero build tested on practice dummies). Short cooldowns (1.5 to 6 s), nerve refills by hitting.
-   Set-up abilities PRIME enemies, finishers DETONATE them (named burst per element). Ultimate charges by fighting. Hits group into one big number.
-8. HARBOUR. The hub is a place: walk, try builds on dummies with a damage meter, build contraptions for free, open the boards, friends join there.
-Work happens on the local branch `nightfall`; `main` and `gh-pages` get it only when finished.
+# Version 3, "Nightfall"
+The player called v2 generic and linked two clips of a tower-defence brawler they enjoy. What those clips have and v2 lacked: a close, high camera where
+the arena fills the screen; a dark world where effects glow; enemy paths lit on the ground; packed clusters of lively towers; big silhouettes and weapons;
+per-tower builds with slots and large numbers; fast ability rotations; a hub you walk around, with practice dummies and a damage meter.
+We take the concepts only. Names, characters, maps, shapes, colours, icons and music stay our own.
+
+1. LOOK. Every map is night. The Great Lamp, lanterns, sea-glow and contraptions are the light. Warm lamps against cool Murk. Lanes carry a glowing current
+   (`world.js` `_glow`, `plan`); gates are whirlpools in a toothed maw; lamp light is compressed in the shader so pools never bleach the floor.
+2. MAPS. Tight arenas: lanes of about 50 to 60 m between tall walls, a court round the lamp, no empty squares. `tools/maps/lib.mjs` has `walk` and `terrace`.
+3. FEEL. Hit pauses, wide slashes, trails, splats (`src/render/spells.js` holds the picture for every event); hordes in packs (`HORDE`); kill streaks;
+   Murk pushed into deep water drowns. Shown numbers are ten times the internal ones. Rule: effects are shapes, not glare; ring and rune lines are a fixed width in metres.
+4. ROTATIONS. Set-up moves PRIME (`prime`), finishers BURST (`det`): `World.burst`, one named burst per element in `BURST`, primed neighbours chain.
+   Nerve refills by hitting (`gain`). The ultimate spends a full `flare`, which fills by fighting. Ring and star on the ability icons mark which is which.
+5. BUILDS. Sea-glass (`GLASS`, `SOCKETS` in `data.js`; `rollGlass`, `autoFit`, `homeFor` in `profile.js`; effects in `towers.js` `srcOf`, `mood`, `scale`).
+   `card()` gives the workshop's numbers and `test/glass.mjs` holds them to what the practice buoys measure.
+6. LAMP GIFTS. After each wave the lamp offers three of `GIFTS`; each player takes one for the voyage (`World.offer`, `gift`, `restat`).
+7. HARBOUR. The hub is a live world, `mode: 'harbour'` on the map `port`: free salvage, no waves, buoys (`ENEMIES.dummy`), a meter per player, boards at `map.spots`,
+   idle Keepers at `spots.cast`. `G.toHub(tab)` opens a board over it, `G.roam()` goes back to walking. A friend's controller joins with A or Start.
+8. DISPLAY. One brass console per view, icons painted at boot (`src/ui/paint.js`), the crew deck, and who is coming down each road before the bell.
+   Computer partners get a plate, not a view, unless nobody else is playing.
+
+Balance: `node test/ladder.mjs 0-9 quay,kelp,rime,wrack 2`. `TUNE=1.2` in front scales the Murk's health for that run only.
