@@ -138,7 +138,7 @@ export class UI {
   tips(v, h, w, dt) {
     if (v.p.dev.type === 'bot') return; v.did = v.did || {}; const T = this.G.prof.tips, mine = w.towers.filter((t) => t.pi === h.pi).length; let k = null;
     if (h.move > 3) { v.mv = (v.mv || 0) + dt; if (v.mv > 1.5) v.did.move = 1; } if (h.best > 1) v.did.fight = T.fight = 1; if (v.tipK === 'flare' && h.flare < 50) T.flare = 1;
-    if (w.home) { if (!T.port) k = 'port'; if (w.meter[h.pi].sum > 0 && v.mv > 3) T.port = 1; }
+    if (w.home) { if (!T.port && !(w.meter[h.pi].sum > 0)) k = 'port'; if (w.meter[h.pi].sum > 0 && v.mv > 3) T.port = 1; }
     else if (!T.all) { if (w.phase === 'build') { if (!v.did.move && w.wave === 0) k = 'move'; else if (mine < 1) k = 'build'; else if (w.wave === 0 && mine >= 2) k = 'ready'; else if (w.gifts && !T.gift && h.gaveW !== w.wave) k = 'gift'; else if (w.wave > 0 && !v.did.fix && !T.fix) k = 'fix'; else if (w.wave > 0 && !T.tide && w.tide === 'low') k = 'tide'; else if (w.wave > 0 && !v.did.splice && !T.splice) k = 'splice'; } else if (w.phase === 'wave') { if (!v.did.fight && !T.fight) k = 'fight'; else if (!T.flare && h.flare >= 100) k = 'flare'; } }
     if (h.ghost && v.p.dev.type === 'touch') k = null; if (v.tipK !== k) { v.tipK = k; v.tip.hidden = !k; if (k) v.tip.innerHTML = `<b>${TIPS[k][0]}</b>${TIPS[k][1](v.p.dev.type, h)}`; }
   }

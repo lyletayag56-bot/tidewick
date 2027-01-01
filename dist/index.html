@@ -27390,6 +27390,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
       this.map = map;
       this.g = ground2;
       this.tier = tier;
+      this.calm = map.id === "port" ? 0.2 : 0.62;
       const U = E.U, env = this.env = weather(map.id, tier), sc = E.scene, ss = E.shadowScene;
       this.objs = [];
       this.batches = [];
@@ -27772,8 +27773,8 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
         m.visible = k > 0.02 && !this.noBeam;
         m.position.set(x, y, z);
         m.rotation.y = a;
-        m.material.uniforms.uK.value = 0.34 * k;
-        if (m.visible) for (const [d, r, w] of [[8, 4.5, 0.55], [15, 6, 0.42], [24, 7.5, 0.26]]) this.E.light(x + Math.sin(a) * d, z + Math.cos(a) * d, r, 1.5 * w * k, 0.95 * w * k, 0.42 * w * k);
+        m.material.uniforms.uK.value = 0.34 * k * this.calm;
+        if (m.visible) for (const [d, r, w] of [[8, 4.5, 0.55], [15, 6, 0.42], [24, 7.5, 0.26]]) this.E.light(x + Math.sin(a) * d, z + Math.cos(a) * d, r, 1.5 * w * k, 0.95 * w * k, 0.42 * w * k, this.calm);
       });
     }
     dispose() {
@@ -37064,7 +37065,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
       if (h.best > 1) v.did.fight = T.fight = 1;
       if (v.tipK === "flare" && h.flare < 50) T.flare = 1;
       if (w.home) {
-        if (!T.port) k = "port";
+        if (!T.port && !(w.meter[h.pi].sum > 0)) k = "port";
         if (w.meter[h.pi].sum > 0 && v.mv > 3) T.port = 1;
       } else if (!T.all) {
         if (w.phase === "build") {
@@ -38476,8 +38477,8 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
     G.snd.music("title");
   }
   G.toTitle = toTitle;
-  var PAGE = { chart: "voyage", forge: "workshop", crew: "crew", stores: "stores", pets: "pets" };
   var portId = () => G.rd.man.maps.some((m) => m.id === "port") ? "port" : "quay";
+  var PAGE = { chart: "voyage", forge: "workshop", crew: "crew", stores: "stores", pets: "pets" };
   G.port = (players, keep) => {
     const at2 = keep && G.atPort ? G.w.heroes.map((h) => [h.x, h.y, h.z, h.yaw]) : [];
     G.start({ map: portId(), diff: 0, mode: "harbour", players });
@@ -38644,59 +38645,35 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
       fx.icon(x, y + 2.5 + Math.sin(t * 2 + x) * 0.08, z, 0.95, { chart: 50, forge: 51, crew: 52, stores: 53, pets: 54 }[k], [2.4, 1.6, 0.45], 1);
     }
   }
+  var POSE = { gasket: [-4.15, 3.2, 0.42], fathom: [4.25, 3.2, -0.42], brigg: [-2.15, 3.9, 0.2], sable: [2.1, 3.8, -0.2], isla: [-3.05, 5.6, 0.36], tansy: [-1.02, 5.9, 0.12], pip: [1.15, 5.8, -0.12], morrow: [3.1, 5.6, -0.36] };
   function stage() {
     G.stageOn = true;
-    loadMap("quay");
+    G.atPort = false;
+    loadMap(portId());
     G.act.clear();
     G.w = new World({ map: G.map, ground: G.ground, diff: 0, players: [{ hero: "brigg", stats: (h) => heroStats(G.prof, h) }] });
-    G.w.tide = "high";
-    G.w.water = G.map.tide.high;
-    const spots = { gasket: [-4.15, 0.3, 0.3], brigg: [-1.95, 0.5, 0.12], fathom: [1.95, 0.5, -0.12], sable: [4.1, 0.4, -0.3], isla: [-3.05, 3.9, 0.26], tansy: [-1.02, 4.3, 0.08], pip: [1.02, 4.3, -0.08], morrow: [3, 3.9, -0.26] };
-    G.cast = HERO_IDS.map((id, i) => ({ pi: i, id, d: G.w.heroes[0].d.constructor === Object ? null : null, x: spots[id][0], z: spots[id][1], y: 0, face: spots[id][2], vx: 0, vz: 0, move: 0, ground: true, act: null, faceT: 0, flash: 0, inv: 0, hold: 0, down: 0 }));
-    for (const c of G.cast) c.y = G.ground.at(c.x, c.z);
+    const L2 = G.w.lamp;
+    G.cast = HERO_IDS.map((id, i) => {
+      const [x, z, f] = POSE[id];
+      return { pi: i, id, d: HEROES[id], x: L2.x + x, z: L2.z + z, y: G.ground.at(L2.x + x, L2.z + z), face: f, vx: 0, vz: 0, move: 0, ground: true, act: null, faceT: 0, flash: 0, inv: 0, hold: 0, down: 0 };
+    });
     G.w.heroes = [];
+    G.sc = null;
     relayout();
   }
   function stageFrame(dt) {
-    const t = G.t, w = G.w, U = G.ui, f = U.focusHero, i = f ? HERO_IDS.indexOf(f) : -1;
-    w.water = G.map.tide.high - 0.12 + Math.sin(t * 0.25) * 0.1;
-    let pos, look;
-    const wide = G.aspect > 1.25;
-    if (i >= 0) {
-      const c = G.cast[i];
-      if (!(G.freeT > t && G.freeT < t + 0.6)) {
-        G.freeT = t + 0.5;
-        const q = document.querySelector(".panel")?.getBoundingClientRect();
-        G.free = q && q.width ? Math.max(0.2, Math.min(1, q.left / innerWidth)) : 0.42;
-      }
-      const s = wide ? (1 - G.free) * Math.tan(0.384) * 4.6 * G.aspect * 0.94 : 0, a = 0.2;
-      pos = [c.x + s + Math.sin(a) * 4.6, c.y + 1.75, c.z + Math.cos(a) * (wide ? 4.6 : 5.6)];
-      look = [c.x + s, c.y + (wide ? 0.95 : 0.35), c.z];
-    } else if (G.state === "title") {
-      pos = [Math.sin(t * 0.07) * 2.2, 3.5 + Math.sin(t * 0.11) * 0.2, wide ? 13.2 : 20];
-      look = [0, wide ? 3.15 : 5, -2];
-    } else {
-      pos = [Math.sin(t * 0.06) * 1.6 + (wide ? 4.4 : 0), 3.6, wide ? 12.6 : 18];
-      look = [wide ? 4.4 : 0, 2.6, 0];
-    }
-    G.sc = G.sc || { p: pos, l: look };
-    const k = 1 - Math.exp(-dt * 3.2);
-    for (let q = 0; q < 3; q++) {
-      G.sc.p[q] += (pos[q] - G.sc.p[q]) * k;
-      G.sc.l[q] += (look[q] - G.sc.l[q]) * k;
-    }
-    G.E.dof = i >= 0 ? [Math.hypot(...pos.map((q, k2) => G.sc.p[k2] - [G.cast[i].x, G.cast[i].y + 1, G.cast[i].z][k2])), 1.3, 2.2] : G.state === "title" || G.state === "hub" ? [12, 9, 0.28] : null;
-    const v = [{ pos: G.sc.p, look: G.sc.l, fov: 44, rect: [0, 0, 1, 1], asp: G.aspect }];
+    const t = G.t, w = G.w, L2 = w.lamp, wide = G.aspect > 1.25, y = G.ground.at(L2.x, L2.z + 8), D2 = 11.7, pos = [L2.x + Math.sin(t * 0.13) * 0.5, y + 1.5 + Math.sin(t * 0.17) * 0.06, L2.z + D2], look = [L2.x + Math.sin(t * 0.13) * 0.12, y + (wide ? 1.62 : 2), L2.z + 4];
+    G.E.dof = [6.8, 3.4, 0.3];
+    const v = [{ pos, look, fov: wide ? 41 : 74, rect: [0, 0, 1, 1], asp: G.aspect }];
     G.w3.update(dt, w.water);
     G.act.frame(w, dt, v, {});
-    G.cast.forEach((c, n) => {
+    for (const c of G.cast) {
       c.d = heroDef(c.id);
-      c.faceT = 0;
-      if (i >= 0 && n !== i) return;
       G.act.drawHero(c, dt, {});
-      if (n === i) G.E.light(c.x, c.z + 1.4, 4, 1.4, 1.1, 0.8, 0.5);
-    });
+    }
+    for (const x of [-4, 0, 4]) G.E.light(L2.x + x, L2.z + 8.6, 5.5, 1.5, 1.15, 0.85, 0.34);
     G.act.finish();
+    G.w3.plan([], 0);
     return v;
   }
   var heroDef = (id) => HEROES[id];
