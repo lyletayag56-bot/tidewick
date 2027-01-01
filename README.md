@@ -1,1 +1,33 @@
-# tidewick
+# Tidewick
+
+An original third-person tower-defence brawler for one to four players on one screen. Keep the Great Lamp lit while the
+tide floods and drains the battlefield between waves.
+
+Open `dist/index.html` in any modern browser. It is one self-contained file and needs no server.
+
+## Build
+
+    npm install
+    npm i -D playwright && npx playwright install chromium   # optional: menu portraits and the browser tests
+    npm run assets   # sculpts every model and map from code (cached; first run about 70 s)
+    npm run build    # writes dist/index.html (draws the menu portraits once in a headless browser, about 35 s when models change)
+
+## Test
+
+    node test/rules.mjs      # tide, splicing, lanes, abilities, all 32 contraptions, saves
+    npm test                 # bots play 32 full missions, every Keeper on every map; HARD=1 for the higher difficulties
+    node test/audio.mjs      # renders every sound offline and checks levels
+    node test/e2e.mjs out    # plays the built page with real clicks and keys
+    node test/devices.mjs out [pads|touch]  # controllers and touch
+    node test/shots.mjs out [scenario]  # screenshots
+
+## Where things live
+
+- `tools/sculpt/`  models, written as signed-distance shapes (`hero_*.mjs` are the eight Keepers); `tools/figure.mjs` faces, hands,
+  hair, cloth; `tools/foliage.mjs` leaves and roofs; `tools/maps/`  the four maps
+- `src/sim/`       game rules, free of any browser code; all numbers are in `src/sim/data.js`
+- `src/render/`    lighting (`shaders.js`), surface textures made on the GPU (`textures.js`), clouds (`sky.js`), frame (`engine.js`),
+  animation and effects; `src/ui/`, `src/input/`, `src/audio/`
+- `DESIGN.md`      the design in one page
+
+Fonts: Sansita and Alegreya Sans (SIL OFL, licences in `assets/fonts`). Renderer: three.js (MIT).

@@ -1,0 +1,47 @@
+// Character kit: rig, faces, hands, braids, creases and stitching shared by every figure sculpt.
+import { SIDES, noise3, fbm3, hex, mixc } from './sdf.mjs';
+export { SIDES, noise3, fbm3, hex, mixc };
+const { sin, cos, abs, max, min, PI, hypot, atan2 } = Math; const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v; export const sm = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+export const key = (f, ...k) => { f.k = JSON.stringify(k); return f; }; // closures carry their numbers so the build cache notices a change
+// creases across an axis: o origin, d direction, spacing by f; mirrored in x
+export const crease = (o, d, amp, f = 46, seed = 0, lo = -9, hi = 9) => { const l = hypot(...d), [a, b, c] = d.map((v) => v / l); return key((x, y, z) => { x = abs(x); const t = (x - o[0]) * a + (y - o[1]) * b + (z - o[2]) * c; if (t < lo || t > hi) return 0; const w = noise3(x * 5 + seed, y * 5, z * 5) * 2.6 + noise3(x * 11, y * 11 + seed, z * 11) * 0.8, r = abs(sin((t * f + w) * 0.5)), m = 0.35 + 0.65 * cl(noise3(x * 4 + 7, y * 4 + seed, z * 4) + 0.5); return amp * (1 - r) * (1 - r) * m * min(1, (t - lo) * 20, (hi - t) * 20); }, o, d, amp, f, seed, lo, hi); };
+// folds that hang from y1 and open towards y0
+export const drape = (cx, cz, amp, n, y1, y0, seed = 0) => key((x, y, z) => { const a = atan2(x - cx, z - cz), k = cl((y1 - y) / (y1 - y0)); return amp * k * (sin(a * n + noise3(a * 2 + seed, y * 1.5, 3) * 2.2) + 0.4 * sin(a * n * 2.3 + seed + y * 3)); }, cx, cz, amp, n, y1, y0, seed);
+export const adds = (...f) => key((x, y, z) => { let s = 0; for (const g of f) s += g(x, y, z); return s; }, f.map((g) => g.k));
+export const lump = (amp, f, seed = 0) => key((x, y, z) => amp * fbm3(x * f + seed, y * f, z * f, 3), amp, f, seed);
+export const knit = (f = 90, amp = 0.0035) => key((x, y, z) => amp * abs(sin(atan2(x, z) * f * 0.5)), f, amp);
+
+export function rig(s, d) { // shared humanoid skeleton, in metres
+  s.bone('hips', 'root', [0, d.hip, 0]).bone('chest', 'hips', [0, d.chest, 0]).bone('head', 'chest', [0, d.neck, d.nz || 0.02]);
+  for (const [x, q] of SIDES) s.bone('arm' + q, 'chest', [d.sh[0] * x, d.sh[1], d.sh[2] || 0]).bone('fore' + q, 'arm' + q, [d.el[0] * x, d.el[1], d.el[2] || 0]).bone('thigh' + q, 'hips', [d.th[0] * x, d.th[1], 0]).bone('shin' + q, 'thigh' + q, [d.kn[0] * x, d.kn[1], d.kn[2] || 0.02]);
+  s.bone('wpn', 'foreR', [-d.hd[0], d.hd[1], d.hd[2]]); return s;
+}
+// fist closed round something that runs along z; x = side sign, open = relaxed hand
+export function fist(p, c, r, x, bone, open = 0) {
+  const O = (k) => ({ bone, k: r * k }); p.ell([c[0] + x * r * 0.22, c[1] + r * 0.05, c[2]], [r * 0.55, r * 0.82, r * 0.86], O(0.4));
+  for (let i = 0; i < 4; i++) { const z = c[2] + r * (0.63 - i * 0.43), q = i === 0 || i === 3 ? 0.92 : 1, R = r * 0.245 * q; const kn = [c[0] + x * r * 0.5, c[1] - r * 0.42, z], md = open ? [c[0] + x * r * 0.42, c[1] - r * 1.12 * q, z + r * 0.1] : [c[0] - x * r * 0.02, c[1] - r * 0.98 * q, z], tp = open ? [c[0] + x * r * 0.05, c[1] - r * 1.62 * q, z + r * 0.16] : [c[0] - x * r * 0.58, c[1] - r * 0.52, z]; p.tube([kn, md, tp], R, R * 0.82, { bone, k: r * 0.09, seg: 6 }).sph(kn, R * 1.18, { bone, k: r * 0.12 }); }
+  p.tube([[c[0] + x * r * 0.05, c[1] + r * 0.25, c[2] + r * 0.6], [c[0] - x * r * 0.42, c[1] + r * 0.02, c[2] + r * 0.98], [c[0] - x * r * (open ? 0.52 : 0.72), c[1] - r * (open ? 0.6 : 0.34), c[2] + r * 0.98]], r * 0.29, r * 0.22, { bone, k: r * 0.16, seg: 7 }); return p;
+}
+// eyes with iris, lids and lashes. lid/low: how far each lid comes down/up as a share of the radius
+export function eyes(s, o) {
+  const { y, z, dx, r, iris = '#4a7a8c', skin, lid = 0.42, low = 0.62, lash = '#2b1a1c', tilt = 0, gaze = [0.1, 0], white = '#f6f1e8', bone = 'head', toe = 0 } = o, I = hex(iris), Wt = hex(white);
+  s.part(white, { bone, mat: 'none', gl: 1, ro: 0.06, cn: 0, edge: 0, ao: 0.45, res: r * 0.085, cw: 0.35, err: 0.0006, cf: key((X, Y, Z, c) => { const q = X > 0 ? 1 : -1, a = X * q - dx + gaze[0] * r + toe * r, b = Y - y - gaze[1] * r, d = hypot(a, b) / r; if (d < 0.27) return [0.03, 0.02, 0.03]; if (d < 0.60) { const t = (d - 0.27) / 0.33, k = 0.62 + 0.62 * cl(0.5 - b / r * 0.9); return I.map((v) => cl(v * k * (t > 0.82 ? 0.38 : 0.8 + 0.5 * t))); } return Wt.map((v) => v * (1 - 0.22 * cl((Y - y) / r))); }, dx, y, r, iris, gaze, toe) }).sph([dx, y, z], r, { mx: 1 });
+  s.part('#ffffff', { bone, em: 0.75, cn: 0, edge: 0, noao: 1 }).sph([dx + r * 0.10, y + r * 0.34, z + r * 0.88], r * 0.135, {}).sph([-dx + r * 0.10, y + r * 0.34, z + r * 0.88], r * 0.135, {});
+  const gap = (1 - lid + 1 - low) * r / 2, yc = y + (low - lid) * r / 2, O = { mx: 1, rot: [0, 0, tilt] };
+  if (skin) s.part(skin, { bone, mat: 'skin', k: 0.002, res: r * 0.1, err: 0.0008, ao: 0.7 }).sph([dx, y, z], r * 1.16, { mx: 1 }).sph([dx, y, z], r * 1.015, { op: 'sub', mx: 1, k: 0 }).box([dx, yc, z + r * 1.1], [r * 1.35, gap, r * 1.35], gap * 0.92, { op: 'sub', k: r * 0.05, ...O });
+  if (lash) s.part(lash, { bone, mat: 'none', gl: 0.2, k: 0, res: r * 0.09, noao: 1, cn: 0, edge: 0, err: 0.0008 }).sph([dx, y, z], r * 1.205, { mx: 1 }).sph([dx, y, z], r * 1.10, { op: 'sub', mx: 1 }).box([dx + r * 0.06, yc + gap + r * 0.03, z + r * 1.0], [r * 1.12, r * 0.10, r * 1.0], r * 0.06, { op: 'int', ...O });
+}
+export function brows(s, o) { const { y, z, dx, w, r, col, tilt = 0, bone = 'head', back = 0.035, arch = 0.012 } = o; s.part(col, { bone, mat: 'hair', k: r * 0.4, disp: lump(r * 0.35, 90) }).tube([[dx - w, y - tilt * w, z], [dx, y + arch, z - back * 0.12], [dx + w * 1.05, y + tilt * w - arch * 0.6, z - back]], (t) => r * (0.7 + 0.5 * sin(t * PI) - 0.35 * t), 0, { mx: 1, seg: 8 }); }
+// three strands plaited down a path; f(t) -> [x, y, z], bones by t
+export function braid(part, f, o) { const { r, n = 9, t0 = 0, t1 = 1, bone, taper = 0.4, w = 1.15 } = o, N = o.seg || Math.ceil((t1 - t0) * n * 5); for (let j = 0; j < 3; j++) { const P = []; for (let i = 0; i <= N; i++) { const t = t0 + (t1 - t0) * i / N, a = t * n * PI + j * 2.0944, k = 1 - taper * t, [x, y, z] = f(t); P.push([x + sin(a) * r * w * k, y, z + sin(a * 2) * r * 0.5 * k]); } part.tube(P, (u) => r * 0.82 * (1 - taper * (t0 + (t1 - t0) * u)), 0, { bone, seg: N * 2, k: r * 0.12 }); } return part; }
+// a row of small stitches along a polyline
+export function stitch(part, pts, n, r = 0.0035, len = 0.55, o = {}) { const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + hypot(...pts[i].map((v, k) => v - pts[i - 1][k]))); const at = (d) => { let i = 1; while (i < L.length - 1 && L[i] < d) i++; const t = (d - L[i - 1]) / (L[i] - L[i - 1]); return pts[i - 1].map((v, k) => v + (pts[i][k] - v) * t); }; const st = L.at(-1) / n; for (let i = 0; i < n; i++) part.cap(at(st * (i + 0.5 - len / 2)), at(st * (i + 0.5 + len / 2)), r, r, o); return part; }
+// belt buckle facing +z at c
+export function buckle(s, c, w, h, bone, col = '#e2b04e', o = {}) { s.part(col, { bone, gl: 0.8, mat: 'metal', ...o }).box(c, [w, h, 0.011], 0.009, o.p).box(c, [w - 0.016, h - 0.016, 0.05], 0.004, { op: 'sub', ...o.p }).cap([c[0] - w * 0.1, c[1], c[2] + 0.006], [c[0] + w * 0.95, c[1], c[2] + 0.012], 0.0055, 0.0055, o.p); }
+// boot with turned-down top: x,y ankle layout per side
+export function boots(s, o) { const { x, z = 0.02, top, r, foot, col, sole = '#2c2024', cuff, strap, gl = 0.4 } = o, ov = Array.from({ length: 28 }, (_, i) => { const a = i / 28 * 2 * PI, c = cos(a), q = sin(a); return [q * r * (0.88 - 0.10 * c) * (1 - 0.12 * Math.max(0, -c)), c * foot * 0.93]; }); for (const [q, n] of SIDES) { const b = 'shin' + n, X = x * q; s.part(col, { bone: b, mat: 'leather', gl, k: r * 0.42, disp: crease([x, top, 0], [0, -1, 0.25], r * 0.07, 60, 3, r * 0.6, top - r * 0.7) }).con([X, top, 0], [X, r * 0.7, 0], r * 1.06, r * 0.86, 0.02).ell([X + q * r * 0.05, r * 0.62, z + foot * 0.32], [r * 0.86, r * 0.66, foot * 0.78]).ell([X + q * r * 0.06, r * 0.52, z + foot * 0.66], [r * 0.88, r * 0.55, foot * 0.46]).box([X, -0.05, 0], [1, 0.05 + r * 0.16, 1], 0.001, { op: 'sub' });
+  s.part(sole, { bone: b, mat: 'leather', gl: 0.15 }).ext([X + q * r * 0.05, r * 0.10, z + foot * 0.30], ov, r * 0.13, 0.012, { rot: [90, 0, 0] }).con([X, r * 0.01, z - foot * 0.22], [X, r * 0.24, z - foot * 0.22], r * 0.80, r * 0.84, 0.01);
+  if (cuff) s.part(cuff, { bone: b, mat: 'leather', gl: gl * 0.7, k: 0.012, disp: drape(X, 0, r * 0.05, 5, top + 0.04, top - r * 0.9, q) }).con([X, top + r * 0.16, 0], [X, top - r * 0.62, 0], r * 1.12, r * 1.30, 0.018).con([X, top + r * 0.3, 0], [X, top - r * 0.2, 0], r * 0.86, r * 0.80, 0.01, { op: 'sub' });
+  if (strap) { s.part(strap, { bone: b, mat: 'leather', gl: 0.3 }).tor([X, r * 1.35, z + foot * 0.04], r * 0.90, r * 0.13, { rot: [24, 0, 0] }); s.part('#d8a84a', { bone: b, gl: 0.8 }).box([X + q * r * 0.88, r * 1.36, z + foot * 0.05], [0.010, r * 0.2, r * 0.22], 0.006); } } }
+// a leaf or feather that starts at c and hangs down, bending outwards; W half width, L length
+export const leaf = (W, L, bend, th = 0.008, wave = 0.006, tip = 0.7) => key((x, y, z) => { const t = -y / L, q = cl(t), w = W * Math.pow(Math.max(0, sin(PI * Math.min(1, Math.pow(q, tip) * 0.96 + 0.04))), 0.75) + 0.002, zb = bend * q * q + wave * sin(y * 70 + abs(x) * 30) * abs(x) / W - 0.25 * abs(x) * abs(x) / W, a = abs(x) - w, b = abs(z - zb) - th * (1 - 0.6 * abs(x) / W) - (abs(x) < 0.005 ? 0.002 : 0), c = Math.max(-t, t - 1) * L; return Math.max(a, b, c) * 0.62; }, W, L, bend, th, wave, tip);

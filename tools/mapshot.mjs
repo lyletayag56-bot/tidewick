@@ -1,0 +1,8 @@
+// node tools/mapshot.mjs <out.png> <map> '<json shots>' [w] [h]
+import { createRequire } from 'node:module'; import esbuild from 'esbuild'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const require = createRequire(import.meta.url), { chromium } = require('playwright'), here = path.dirname(fileURLToPath(import.meta.url)); const [out, id, shots, w = 960, h = 540] = process.argv.slice(2);
+const js = (await esbuild.build({ entryPoints: [path.join(here, '../src/mapview.js')], bundle: true, write: false, format: 'iife', logLevel: 'error' })).outputFiles[0].text, b64 = fs.readFileSync(path.join(here, '../dist/assets.bin.gz')).toString('base64');
+const S = JSON.parse(shots), cols = S.length > 2 ? 2 : 1, b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), pg = await b.newPage({ viewport: { width: w * cols, height: h * Math.ceil(S.length / cols) } });
+pg.on('console', (m) => { const t = m.text(); if (m.type() === 'error' || /THREE|error|warn|no prop/i.test(t)) console.log('[page]', t.slice(0, 1800)); }); pg.on('pageerror', (e) => console.log('[pageerror]', e.message.slice(0, 800)));
+await pg.setContent('<body style="margin:0;background:#222"><canvas id="c" style="position:fixed;left:-9999px"></canvas><canvas id="o"></canvas></body>'); await pg.addScriptTag({ content: `window.ASSETS="${b64}"` }); await pg.addScriptTag({ content: js });
+console.log(JSON.stringify(await pg.evaluate(([i, s, a, b2]) => window.shotMap(i, s, a, b2), [id, S, +w, +h]))); await pg.screenshot({ path: out }); await b.close();

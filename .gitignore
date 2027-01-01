@@ -1,0 +1,6 @@
+node_modules/
+# rebuilt by `npm run assets`
+dist/assets.bin.gz
+dist/icons-page.html
+.DS_Store
+*.log

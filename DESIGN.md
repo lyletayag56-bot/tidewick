@@ -1,0 +1,56 @@
+# TIDEWICK: design notes (original game; own names, characters, art, maps, music)
+
+Third-person hero brawler + tower defence. The harbour village of Tidewick keeps the Great Lamp lit; each night the
+tide drags the Murk ashore to snuff it. Players are Lampkeepers: build contraptions between waves, brawl during them.
+
+## The twists
+1. THE TIDE. Every wave has a forecast tide: LOW / MID / HIGH. Low opens extra walking lanes over the seabed. Mid makes
+   them wade (slow). High closes them to walkers and brings swimmers and landing rafts. Contraptions standing in water
+   are Drenched: half speed, except Storm ones which run 50% faster. Wet enemies take +50% Storm, no burn.
+2. SPLICING. Two contraptions of different elements within 7 m are roped together and lend each other their element:
+   Iron = +25% damage and armour pierce, Flame = hits ignite, Storm = hits arc to a neighbour, Wind = +20% range and knockback.
+   Each hero owns one element, so co-op (or swapping hero in the build phase) makes better defences.
+
+## Heroes (each: primary, secondary, Q, E, R, dodge, 4 contraptions)
+- Brigg, bosun (Iron): anchor on a chain. Tank. Yellow oilskins, silver braid.
+- Tansy Wick, lampwright (Flame): lamplighter's pole. Ranged fire/light. Coral cape, lantern backpack, match hairpins.
+- Fathom, diver (Storm): bubble cannon and eels. Control. Copper helmet, teal portholes.
+- Pip Merrow, kitewright (Wind): pinwheels. Fast, double jump and glide. White/indigo, vermilion scarf, kite on back.
+
+## Resources
+Salvage = build currency. Nerve = ability energy. Rigging = shared build cap. Pearls = meta currency.
+
+## Enemies (the Murk)
+Scuttlet (crab fodder), Inkjack (ranged squid), Gulper (puffer bomb), Drifter (flying jelly), Bruiser (hermit crab with
+barrel), Hatchguard (lobster with ship's hatch shield), Cantor (nautilus healer), Lurefiend (leaping angler, hunts
+heroes), Slick (eel, high tide only), Raft (landing craft, high tide only).
+Bosses: Old Hullabaloo (hermit crab in a ship's stern), The Bellwether (angler with a ship's bell), Mother Rime (frost
+nautilus), The Undertow (kraken).
+
+## Maps
+Cobbler's Quay (dusk harbour), Kelpwood Shallows (noon lagoon), Rimebell Shelf (aurora ice), The Wrackyard (storm, wrecks).
+
+## Tech
+tools/: Node build. SDF sculpts -> surface nets -> meshopt simplify -> AO bake -> packed binary, embedded in one HTML file.
+src/sim: DOM-free simulation (runs headless in Node). src/render: three.js WebGL2, one instanced skinned batch per model.
+src/ui, src/input, src/audio. One HTML file out: dist/index.html.
+Units are metres, y up. Heroes face +z in model space.
+
+# Version 2 (graphics overhaul + 4 new Keepers). Status notes for whoever picks this up
+Why: v1 rendered at 28% of pixels on 2x screens, flat clay surfaces, pink haze. Target: textured, high-contrast stylised PBR, no ink outlines by default.
+- Models: every sculpt part has a material id (`mat`), roughness (from `gl`) and metalness (`me`) in vertex attribute aExt. tools/sdf.mjs MATS lists ids;
+  colours used in v1 sculpts map to materials through AUTO_MAT.
+- Shaders: src/render/shaders.js `lightSurf()` = GGX + env map + light map + shadow + rim. Detail textures are made on the GPU at load
+  (src/render/textures.js): uDet array (16 materials, normal.xy / albedo / rough) and ground arrays uGA (albedo.rgb, height), uGN (normal.xy, rough, ao).
+- Sky: clouds are raymarched once into an equirect panorama at load, which is also the reflection map.
+- Post: SSAO, god rays, bloom, filmic grade per map, sharpen; DOF in the harbour menu.
+- New Keepers: sable (Lookout, Powder: trapper-sniper), morrow (Wreck-caller, Spirit: summoner), gasket (Stevedore automaton, Steam: brawler),
+  isla (Tide-gardener, Bloom: nature). Splices: powder = splash, spirit = mark (+15% damage taken), steam = +25% rate, bloom = regrow and slow.
+- Original characters only. Never model or name anything after another game's heroes.
+
+### Later in version 2
+- Foliage: sprig cards cut from a four-part leaf atlas drawn on the GPU at load (`LEAFS` in `textures.js`), alpha-to-coverage edges; ruffled ribbon fronds for kelp (`tools/foliage.mjs`).
+- Rocks and sea stacks: ellipsoids cut by scattered planes; moss, sand or snow settles on whatever faces up (`props.mjs`).
+- Portraits are baked by `tools/build.mjs` and shipped as pictures, which removed most of the loading time.
+- Automatic quality measures real frame time, reacts within about five seconds and ignores single hiccups.
+- The Long Dead has its own ship (`tools/sculpt/ghost.mjs`). Rime's boss was eased: bots ended voyages there at 0 to 85% lamp before, 54 to 100% after.
