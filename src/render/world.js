@@ -23,7 +23,7 @@ void main() {
   if (w.y > .02) { vec4 a, g; top(1., q, .20, A1, N1); top(1., mat2(.6, .8, -.8, .6) * q, .095, a, g); float m = smoothstep(.3, .7, big); A1 = mix(A1, a, m); N1 = mix(N1, g, m); }
   if (w.z > .02) { side(2., vW, w3, .17, A2, N2, O2); }
   if (w.w > .02) { float st = smoothstep(.56, .80, an.y + (md - .5) * .10); // paving lies flat, walls stand: crossfade by height where a slope is neither
-    if (st > .01) { top(uSnow > .5 ? 7. : 3., q, uSnow > .5 ? .11 : .285, A3, N3); O3 = vec3(N3.x, 0., N3.y); }
+    if (st > .01) { float kp = uSnow > .5 && length(q - uLampP.xz) > 11.9 + (md - .5) * 1.4 ? 7. : 3.; top(kp, q, kp > 5. ? .11 : .285, A3, N3); O3 = vec3(N3.x, 0., N3.y); }
     if (st < .99) { vec4 a, g; vec3 o, h = vec3(an.x, 0., an.z) + 1e-4; h.y = 0.; h = pow(h, vec3(6.)); h /= h.x + h.z; side(uSnow > .5 ? 2. : 6., vW, h, uSnow > .5 ? .17 : .36, a, g, o); if (st <= .01) { A3 = a; N3 = g; O3 = o; } else { float k = smoothstep(-.22, .22, (st - .5) * 1.5 + (A3.a - a.a) * .9); A3 = mix(a, A3, k); N3 = mix(g, N3, k); O3 = mix(o, O3, k); } } }
   vec4 hb = w * 1.5 + (vec4(A0.a, A1.a, A2.a, A3.a) - .5) * .95 * step(.02, w) - 4. * step(w, vec4(.02)); float m = max(max(hb.x, hb.y), max(hb.z, hb.w)) - .16; hb = max(hb - m, 0.); hb /= dot(hb, vec4(1.));
   col = A0.rgb * hb.x + A1.rgb * hb.y + A2.rgb * hb.z + A3.rgb * hb.w; off = vec3(N0.x, 0., N0.y) * hb.x * (uSnow > .5 ? .7 : 1.15) + vec3(N1.x, 0., N1.y) * hb.y + O2 * hb.z * 1.2 + O3 * hb.w; ro = N0.z * hb.x + N1.z * hb.y + N2.z * hb.z + N3.z * hb.w; ao = N0.a * hb.x + N1.a * hb.y + N2.a * hb.z + N3.a * hb.w; hgt = A0.a * hb.x + A1.a * hb.y + A2.a * hb.z + A3.a * hb.w;
