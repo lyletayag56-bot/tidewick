@@ -1,5 +1,5 @@
 // Mission state and rules. No DOM, no three.js: the same code runs headless in tests.
-import { HEROES, TOWERS, TIER, ENEMIES, MISSIONS, PORT, MAP_IDS, DIFFS, MUTES, ELEM } from './data.js';
+import { HEROES, TOWERS, TIER, ENEMIES, MISSIONS, PORT, MAP_IDS, DIFFS, MUTES, ELEM, GIFTS } from './data.js';
 import { rollItem, rollGlass } from './profile.js';
 import * as H from './heroes.js'; import * as T from './towers.js'; import * as E from './enemies.js'; import * as A from './allies.js';
 export const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a = 1, b = 0) => b + Math.random() * (a - b), wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; };
@@ -75,7 +75,7 @@ export class World {
   }
   // a finisher on a primed enemy: a named blast, and every primed neighbour goes off in turn
   burst(e, s) {
-    const el = e.primeE, h = this.heroes[s.pi], S = s.S || h.S; e.prime = 0; if (this.t - (h.chT ?? -9) > 1.3) h.chain = 0; h.chT = this.t; const n = ++h.chain, cross = el !== h.d.elem ? 1.5 : 1, r = el === 'powder' ? 4 : 3.1, D = 58 * S.abil * cross * (1 + Math.min(n - 1, 14) * 0.05) * (el === 'powder' ? 1.3 : 1), q = { pi: s.pi, S, elem: el, echo: 1, ab: 1, from: [e.x, e.z] }, x = e.x, z = e.z, next = [];
+    const el = e.primeE, h = this.heroes[s.pi], S = s.S || h.S; e.prime = 0; if (this.t - (h.chT ?? -9) > 1.3) h.chain = 0; h.chT = this.t; const n = ++h.chain, cross = el !== h.d.elem ? 1.5 : 1, r = (el === 'powder' ? 4 : 3.1) + (h.S.burstR || 0), D = 58 * S.abil * (h.S.burst || 1) * cross * (1 + Math.min(n - 1, 14) * 0.05) * (el === 'powder' ? 1.3 : 1), q = { pi: s.pi, S, elem: el, echo: 1, ab: 1, from: [e.x, e.z] }, x = e.x, z = e.z, next = [];
     h.flare = Math.min(100, h.flare + 1.4); h.nerve = Math.min(100, h.nerve + (el === 'steam' ? 5 : 2)); h.best = Math.max(h.best || 0, n); this.ev('combo', { x, y: e.y + e.d.h * e.k * 0.5, z, elem: el, n, pi: s.pi, r, cross: cross > 1 ? h.d.elem : null });
     const fx = el === 'iron' ? { stun: 0.9 } : el === 'flame' ? { burn: 7 * S.abil } : el === 'wind' ? { up: 6 } : el === 'steam' ? { knock: 9, up: 3 } : el === 'bloom' ? { slow: 0.5, stun: 0.35 } : el === 'powder' ? { knock: 5 } : {}; if (el === 'iron') e.sh = 0;
     if (!e.dead) this.hurt(e, D, { ...q, ...fx, hs: 0.07 }); this.near(x, z, r, (o) => { if (o === e) return; this.hurt(o, D * 0.32, { ...q, ...fx, ...(el === 'wind' ? { knock: 7, dx: x - o.x, dz: z - o.z } : {}) }); if (o.prime > 0) next.push(o); });
@@ -92,25 +92,34 @@ export class World {
   // what the sea gives up: strength comes from the difficulty level, a little from the map, the wave and luck
   loot(bonus = 0, min = 0, pi = 0) { const h = this.heroes[pi]; return rollItem({ tier: this.tier, map: MAP_IDS.indexOf(this.map.id), wave: this.wave, bonus, min, luck: h.S.luck, hero: Math.random() < 0.6 ? h.id : null }); }
   glass(pi, atLeast = 0) { const g = rollGlass({ tier: this.tier, luck: this.heroes[pi].S.luck, atLeast: Math.min(5, atLeast + (this.diff.odds.findIndex((v) => v > 0))) }); this.haul[pi].push(g); this.ev('glass', { pi, item: g }); }
+  // the lamp's thanks: three gifts on the side the crew starts from; the Long Night gives on every second wave
+  offer() {
+    if (this.home || (this.mode === 'night' && this.wave % 2)) return; const L = Object.keys(GIFTS).filter((k) => this.heroes.some((h) => h.gifts.filter((g) => g === k).length < 3) && (k !== 'wick' || this.lamp.hp < this.lampMax * 0.8)), pick = []; while (pick.length < 3 && L.length) pick.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]);
+    const s = this.map.start[0], a0 = Math.atan2(s[0] - this.lamp.x, s[1] - this.lamp.z), R = this.lamp.r + 2.6; this.gifts = pick.map((k, i) => { let x = 0, z = 0; for (let n = 0; n < 12; n++) { const a = a0 + (i - 1) * 0.72 + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.35, r = R + (n > 7 ? 1.2 : 0); x = this.lamp.x + Math.sin(a) * r; z = this.lamp.z + Math.cos(a) * r; if (!this.blocked(x, z, 0.5, this.g.at(x, z)) && !this.towers.some((t) => hyp(t.x - x, t.z - z) < 1.3)) break; } return { k, x, z, y: this.g.at(x, z), t: 0 }; }); this.ev('offer', {});
+  }
+  gift(h, k) {
+    if (!this.gifts || h.gaveW === this.wave || !this.gifts.some((g) => g.k === k)) return false; h.gaveW = this.wave; h.gifts.push(k); const f = h.hp / h.S.hp; h.S = h.stats(h.id); h.hp = h.S.hp * f; const S = { [h.id]: h.S }; for (const t of this.towers) if (t.pi === h.pi) { t.S = S[t.d.hero] = S[t.d.hero] || h.stats(t.d.hero); T.scale(this, t); } GIFTS[k].now?.(this, h); const g = this.gifts.find((q) => q.k === k); this.ev('gift', { pi: h.pi, k, x: g.x, y: g.y + 1.2, z: g.z }); if (this.heroes.every((o) => o.gaveW === this.wave)) this.gifts = null; return true;
+  }
   // ---- phases ----
   start() { // the bell: build phase ends
+    this.gifts = null;
     this.phase = 'wave'; this.phaseT = 0; this.save(); if (this.plan.wave !== this.wave || !this.plan.queue) { const q = this.tide; this._forecast(); void q; } this.queue = this.plan.queue; this.plan.queue = null; this.total = this.queue.length; this.dead = 0; for (const h of this.heroes) { h.ghost = null; h.wick = 1; h.streak = 0; } this.ev('wave', { n: this.wave + 1, boss: this.plan.boss });
   }
   endWave() {
     this.ev('clear', { n: this.wave + 1 }); this.cnt('waves'); for (let i = 0; i < this.np; i++) if (this.wave % 2 === 1 || Math.random() < 0.3) this.glass(i); for (const t of this.towers) t.kw = 0; for (let i = 0; i < this.np; i++) { this.gain(i, 60 + this.wave * 14); this.xp[i] += Math.round((30 + this.wave * 12) * this.diff.xp * this.mk); } for (const h of this.heroes) { if (h.down) H.revive(this, h); h.hp = h.S.hp; h.nerve = 100; }
     for (const t of this.towers) t.hp = Math.min(t.max, t.hp + t.max * 0.25); this.lamp.hp = Math.min(this.lampMax, this.lamp.hp + this.lampMax * 0.06); this.zones = this.zones.filter((z) => z.keep); this.shots = []; this.allies = this.allies.filter((a) => a.home);
     if (this.wave >= this.lastWave) { this.over = 'win'; this.phase = 'win'; this.phaseT = 0; for (let i = 0; i < this.np; i++) for (let k = 0; k < this.diff.prizes; k++) this.haul[i].push(this.loot(2.5, k === 0 ? 2 : 1, i)); this.ev('win', {}); return; }
-    this.wave++; this.phase = 'build'; this.phaseT = 0; this.ready = this.ready.map(() => false); this._forecast(); if (this.plan.tide !== this.tide) { this.ev('tide', { from: this.tide, to: this.plan.tide }); this.tide = this.plan.tide; } this._wrecks(); this.ev('build', {});
+    this.wave++; this.phase = 'build'; this.phaseT = 0; this.ready = this.ready.map(() => false); this._forecast(); if (this.plan.tide !== this.tide) { this.ev('tide', { from: this.tide, to: this.plan.tide }); this.tide = this.plan.tide; } this._wrecks(); this.ev('build', {}); this.offer();
   }
   save() { this.snap = { wave: this.wave, lamp: this.lamp.hp, salvage: [...this.salvage], towers: this.towers.map((t) => ({ id: t.id, pi: t.pi, x: t.x, z: t.z, yaw: t.yaw, tier: t.tier, hp: t.hp, S: t.S })) }; }
   retry() { // back to the start of the wave that went wrong
-    const s = this.snap; this.over = null; this.wave = s.wave; this.phase = 'build'; this.phaseT = 0; this.enemies = []; this.allies = []; this.shots = []; this.zones = []; this.queue = []; this.boss = null; this.towers = []; this.links = []; this.rig = 0; this.lamp.hp = Math.max(s.lamp, this.lampMax * 0.5); this.salvage = s.salvage.map((v) => v + 60); for (const t of s.towers) { const n = T.add(this, t.id, t.pi, t.x, t.z, t.yaw, t.S, true); n.tier = t.tier; T.scale(this, n); n.hp = Math.max(n.max * 0.5, t.hp); } this.ready = this.ready.map(() => false); this.heroes.forEach((h) => { if (h.down) H.revive(this, h); h.hp = h.S.hp; }); this._forecast(); this.tide = this.plan.tide; this.ev('build', {});
+    const s = this.snap; this.over = null; this.gifts = null; this.wave = s.wave; this.phase = 'build'; this.phaseT = 0; this.enemies = []; this.allies = []; this.shots = []; this.zones = []; this.queue = []; this.boss = null; this.towers = []; this.links = []; this.rig = 0; this.lamp.hp = Math.max(s.lamp, this.lampMax * 0.5); this.salvage = s.salvage.map((v) => v + 60); for (const t of s.towers) { const n = T.add(this, t.id, t.pi, t.x, t.z, t.yaw, t.S, true); n.tier = t.tier; T.scale(this, n); n.hp = Math.max(n.max * 0.5, t.hp); } this.ready = this.ready.map(() => false); this.heroes.forEach((h) => { if (h.down) H.revive(this, h); h.hp = h.S.hp; }); this._forecast(); this.tide = this.plan.tide; this.ev('build', {});
   }
   update(dt, inputs) {
     this.t += dt; this.phaseT += dt; for (const m of this.meter) { m.idle += dt; if (m.idle < 4 && m.sum) m.t += dt; } if (this.home) { for (let i = 0; i < this.np; i++) { this.salvage[i] = 9999; this.heroes[i].flare = Math.min(100, this.heroes[i].flare + dt * 14); } } this.lamp.hit = Math.max(0, this.lamp.hit - dt); const tw = this.map.tide[this.tide], dw = tw - this.water; if (Math.abs(dw) > 0.004) { this.water += Math.sign(dw) * Math.min(Math.abs(dw), dt * (0.12 + Math.abs(dw) * 0.35)); this._floes(); }
     if (this.over === 'lose') dt *= 0.25; for (const h of this.heroes) H.update(this, h, dt, inputs[h.pi]);
     if (this.phase === 'build' && !this.home) { if (this.ready.every((r, i) => r || this.heroes[i].bot) && this.phaseT > 0.5 && this.ready.some((r) => r)) this.start(); else if (this.mode === 'night' && this.phaseT > 40) this.start(); }
-    if (this.phase === 'wave') { E.spawn(this, dt); if (!this.queue.length && !this.enemies.length) this.endWave(); }
+    if (this.gifts) for (const g of this.gifts) g.t += dt; if (this.phase === 'wave') { E.spawn(this, dt); if (!this.queue.length && !this.enemies.length) this.endWave(); }
     for (const e of this.enemies) E.update(this, e, dt); E.separate(this); for (const a of this.allies) A.update(this, a, dt); for (const t of this.towers) T.update(this, t, dt); this._shots(dt); this._zones(dt); this._picks(dt);
     if (this.enemies.some((e) => e.dead)) this.enemies = this.enemies.filter((e) => !e.dead); if (this.allies.some((a) => a.gone)) this.allies = this.allies.filter((a) => !a.gone); if (this.towers.some((t) => t.gone)) { this.towers = this.towers.filter((t) => !t.gone); T.relink(this); }
   }

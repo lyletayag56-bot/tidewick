@@ -107,6 +107,8 @@ button{font:700 1em/1.1 "Alegreya Sans","Segoe UI",sans-serif;color:var(--ink);b
 .view.hastouch .deck{display:none}.view.hastouch .deck.open{display:grid;left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);grid-template-columns:repeat(4,4.6em);z-index:5;pointer-events:auto}.view.hastouch .deck.open .dk{width:4.6em;height:4.6em;pointer-events:auto}
 .soon{display:flex;justify-content:center;gap:.4em;margin-top:.7em}.soon>div{display:grid;justify-items:center;gap:.15em;padding:.3em .55em .35em;border:.11em solid #7a5a2c;border-radius:.7em;background:rgba(18,9,36,.80)}.soon small{font:800 .92em/1.1 "Alegreya Sans";color:#ffd975}.soon p{display:flex;gap:.45em;margin:0}.soon span{display:flex;align-items:center;gap:.1em;font:900 1.02em/1 Sansita,sans-serif;color:#fff3e2}.soon i{width:2.1em;height:2.1em;background:center/118% no-repeat;filter:brightness(1.5) drop-shadow(0 0 .22em #ff9ad0)}.soon .bs i{width:2.7em;height:2.7em;filter:drop-shadow(0 0 .4em #ff4a78)}
 .field.n2 .soon,.field.n3 .soon{font-size:.86em}
+.gfs{display:grid;gap:5px;margin-top:8px}.gfs p{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.gfs span{border:2px solid var(--g);border-radius:8px;padding:1px 7px;font-weight:700}
+.view:not(.nar):not(.hastouch) .ask{left:calc(50% + 17.5em);bottom:11em;max-width:20em}.view .tip{max-width:min(19em,62%)}
 
 </style>
 </head>
@@ -27985,6 +27987,51 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
   var newMute = (t) => Object.keys(MUTES).find((k) => MUTES[k].from === t) || null;
   var STATS = { brawn: { name: "Brawn", desc: "Keeper weapon damage" }, wits: { name: "Wits", desc: "Ability damage and healing" }, grit: { name: "Grit", desc: "Keeper health" }, craft: { name: "Craft", desc: "Contraption damage" }, tempo: { name: "Tempo", desc: "Contraption attack speed" }, stout: { name: "Stout", desc: "Contraption health" }, luck: { name: "Luck", desc: "Critical chance, better finds" } };
   var RARITY = [{ name: "Driftwood", col: "#c9b49a", n: 1, k: 1 }, { name: "Tinned", col: "#86dcae", n: 2, k: 1.25 }, { name: "Brassbound", col: "#5fb4ff", n: 3, k: 1.55 }, { name: "Coral", col: "#ff8a5c", n: 3, k: 1.95, perk: 1 }, { name: "Pearled", col: "#dca0ff", n: 4, k: 2.45, perk: 1 }, { name: "Moonlit", col: "#ffe680", n: 5, k: 3.1, perk: 1 }, { name: "Deepforged", col: "#ff5c93", n: 5, k: 3.9, perk: 2 }];
+  var GIFTS = {
+    ember: { name: "Ember Heart", col: "#ff7a3c", em: 41, desc: "Your abilities hit 15% harder.", S: (S) => {
+      S.abil *= 1.15;
+    } },
+    edge: { name: "Whetted Edge", col: "#b9c8ff", em: 40, desc: "Your own attacks hit 20% harder.", S: (S) => {
+      S.dmg *= 1.2;
+    } },
+    cogs: { name: "Oiled Cogs", col: "#ffb44a", em: 46, desc: "Your contraptions work 9% faster.", S: (S) => {
+      S.tRate *= 1.09;
+    } },
+    powder: { name: "Dry Powder", col: "#ff5a4a", em: 44, desc: "Your contraptions hit 12% harder.", S: (S) => {
+      S.tDmg *= 1.12;
+    } },
+    oak: { name: "Ship's Oak", col: "#d79a5a", em: 55, desc: "Your contraptions have 25% more health.", S: (S) => {
+      S.tHp *= 1.25;
+    } },
+    salt: { name: "Salt Skin", col: "#8ff0ff", em: 55, desc: "20% more health, and blows hurt 5% less.", S: (S) => {
+      S.hp = Math.round(S.hp * 1.2);
+      S.dr = Math.min(0.5, S.dr + 0.05);
+    } },
+    eye: { name: "Gull's Eye", col: "#fff2b0", em: 56, desc: "6% more critical chance for you and your contraptions.", S: (S) => {
+      S.crit += 0.06;
+    } },
+    deep: { name: "Deep Breath", col: "#7dffb0", em: 43, desc: "Your nerve comes back 25% faster.", S: (S) => {
+      S.regen *= 1.25;
+    } },
+    fuse: { name: "Short Fuse", col: "#ff4f9e", em: 57, desc: "Your bursts hit 30% harder.", S: (S) => {
+      S.burst = (S.burst || 1) * 1.3;
+    } },
+    ripple: { name: "Ripple", col: "#5ff2ff", em: 58, desc: "Your bursts reach a metre further.", S: (S) => {
+      S.burstR = (S.burstR || 0) + 1;
+    } },
+    echo: { name: "Echo Shell", col: "#c79bff", em: 45, desc: "One ability in eight is ready again at once, for nothing.", S: (S) => {
+      S.echoP = (S.echoP || 0) + 0.125;
+    } },
+    purse: { name: "Heavy Purse", col: "#ffd257", em: 59, desc: "150 salvage now, and 12% more from here on.", S: (S) => {
+      S.sal *= 1.12;
+    }, now: (w, h) => {
+      w.salvage[h.pi] += 150;
+    } },
+    wick: { name: "Fresh Wick", col: "#ffe6a0", em: 41, desc: "The Great Lamp mends by a third.", now: (w) => {
+      w.lamp.hp = Math.min(w.lampMax, w.lamp.hp + w.lampMax / 3);
+      w.ev("wick", { x: w.lamp.x, y: w.lamp.y, z: w.lamp.z });
+    } }
+  };
   var SOCKETS = [1, 5, 12];
   var GLASS = {
     keen: { name: "Keen Glass", col: "#ff7a5c", base: 0.08, cap: 0.7, desc: "+# damage" },
@@ -29049,6 +29096,64 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
         x.ellipse(a, b, 9, 13, 0, 0, 7);
         x.fill();
       }
+    }));
+    cell(55, glowW(() => {
+      x.beginPath();
+      x.moveTo(0, -42);
+      x.quadraticCurveTo(20, -30, 36, -30);
+      x.quadraticCurveTo(38, 18, 0, 42);
+      x.quadraticCurveTo(-38, 18, -36, -30);
+      x.quadraticCurveTo(-20, -30, 0, -42);
+      x.stroke();
+      x.beginPath();
+      x.moveTo(0, -22);
+      x.lineTo(0, 20);
+      x.moveTo(-17, -4);
+      x.lineTo(17, -4);
+      x.stroke();
+    }));
+    cell(56, glowW(() => {
+      x.beginPath();
+      x.moveTo(-44, 0);
+      x.quadraticCurveTo(0, -42, 44, 0);
+      x.quadraticCurveTo(0, 42, -44, 0);
+      x.stroke();
+      x.beginPath();
+      x.arc(0, 0, 14, 0, 7);
+      x.fill();
+    }));
+    cell(57, glowW(() => {
+      for (let i = 0; i < 8; i++) {
+        const a = i * PI2 / 4, k = i % 2 ? 30 : 44;
+        x.beginPath();
+        x.moveTo(Math.cos(a) * 17, Math.sin(a) * 17);
+        x.lineTo(Math.cos(a) * k, Math.sin(a) * k);
+        x.stroke();
+      }
+      x.beginPath();
+      x.arc(0, 0, 9, 0, 7);
+      x.fill();
+    }));
+    cell(58, glowW(() => {
+      for (const k of [12, 27, 42]) {
+        x.lineWidth = k === 42 ? 6 : 9;
+        x.beginPath();
+        x.arc(0, 0, k, 0, 7);
+        x.stroke();
+      }
+    }));
+    cell(59, glowW(() => {
+      x.beginPath();
+      x.arc(0, 0, 38, 0, 7);
+      x.stroke();
+      x.beginPath();
+      x.moveTo(13, -14);
+      x.quadraticCurveTo(-16, -26, -12, -6);
+      x.quadraticCurveTo(14, 4, 12, 12);
+      x.quadraticCurveTo(0, 26, -15, 13);
+      x.moveTo(0, -26);
+      x.lineTo(0, 26);
+      x.stroke();
     }));
     cell(48, () => {
       const g2 = x.createLinearGradient(-60, 0, 60, 0);
@@ -30119,6 +30224,15 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
         }, i * 28);
         break;
       }
+      case "gift": {
+        const c = mul(lin(GIFTS[e.k].col), 2.2), h = w.heroes[e.pi];
+        wave(h.x, h.y, h.z, 3.4, c, 0.7);
+        for (let q = 0; q < 22; q++) {
+          const a = q / 22 * 6.28;
+          fx.p({ x: e.x, y: e.y, z: e.z, vx: Math.sin(a) * 4, vy: 2.5, vz: Math.cos(a) * 4, drag: 2.5, s: 0.3, s1: 0, c, add: 1, life: 0.9, cell: CELL.star, vr: 3, to: () => [h.x, h.y + 1.1, h.z] });
+        }
+        break;
+      }
       case "ouch":
         sparks(e.x, e.y, e.z, 9, [2.6, 0.3, 0.25], 6);
         if (A_.shake) A_.shake[e.pi] = min2(1, A_.shake[e.pi] + (e.big ? 0.5 : 0.2));
@@ -30612,6 +30726,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
       this.shots(w, dt);
       this.zones(w, dt);
       this.picks(w, dt);
+      if (w.gifts) this.gifts(w, dt);
       if (w.g.floats) for (const f of w.g.floats) {
         const h = w.g.h(f.x, f.z), y = f.on || w.water > h + 0.3 ? w.water + 0.44 : h + 0.4;
         f.vy = f.vy === void 0 ? y : f.vy + (y - f.vy) * min3(1, dt * 3);
@@ -30963,6 +31078,21 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
           }
         }
       }
+    }
+    gifts(w, dt) {
+      const fx = this.fx, t = this.t;
+      w.gifts.forEach((g2, i) => {
+        const c = lin(GIFTS[g2.k].col), k = Math.min(1, g2.t * 1.6), y = g2.y + 1.25 * k + sin4(t * 1.8 + i * 2) * 0.09, p = this.P("float", "P");
+        p.tint = [...c, 0];
+        p.reset();
+        p.solve(g2.x, y - 0.25, g2.z, t * 0.8 + i, 1.75 * k);
+        this.put("float", p, g2.x, y, g2.z);
+        this.E.light(g2.x, g2.z, 4.2, c[0] * 1.8, c[1] * 1.8, c[2] * 1.8, 0.9 * k);
+        fx.decal(12, g2.x, g2.z, 1.15, t * 0.3, 0.5, g2.y, 0.6, mul2(c, 2.4), 0.9 * k);
+        fx.beam([g2.x, g2.y + 0.1, g2.z], [g2.x, g2.y + 5 * k, g2.z], 0.62, mul2(c, 1.5), 0.6 * k, 3);
+        fx.icon(g2.x, y + 1, g2.z, 0.85, GIFTS[g2.k].em, mul2(c, 2.6), k);
+        if (R3() < dt * 7) fx.p({ x: g2.x + rr2(-0.6, 0.6), y: g2.y + rr2(0, 1), z: g2.z + rr2(-0.6, 0.6), vy: 0.9, s: 0.2, s1: 0, c: mul2(c, 2.4), add: 1, life: 1, cell: CELL.star, vr: 2 });
+      });
     }
     picks(w, dt) {
       const fx = this.fx, t = this.t;
@@ -32111,8 +32241,12 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
   // src/sim/heroes.js
   var { sin: sin7, cos: cos7, min: min6, max: max6, PI: PI6 } = Math;
   function make(w, pi, p) {
-    const id = p.hero, S = p.stats(id), [x, z] = w.map.start[pi % 4], y = w.g.at(x, z);
-    return { pi, id, d: HEROES[id], S, stats: p.stats, bot: p.bot, x, y, z, vx: 0, vy: 0, vz: 0, yaw: Math.atan2(w.lamp.x - x, w.lamp.z - z) + PI6, face: 0, move: 0, ground: true, jumps: 0, hp: S.hp, nerve: 70, flare: 15, gainN: 0, streak: 0, streakT: 0, hs: 0, cd: { sec: 0, q: 0, e: 0, r: 0, dodge: 0, atk: 0 }, combo: 0, comboT: 0, act: null, actT: 0, down: 0, inv: 0, flash: 0, hold: 0, faceT: 0, throwN: 0, quiet: 9, wick: 1, ghost: null, near: null, sellT: 0, aim: [x, y + 1, z + 5], swim: false, glide: false, hurtK: 0 };
+    const id = p.hero, gifts = [], stats = (k) => {
+      const S2 = p.stats(k);
+      for (const g2 of gifts) GIFTS[g2].S?.(S2);
+      return S2;
+    }, S = stats(id), [x, z] = w.map.start[pi % 4], y = w.g.at(x, z);
+    return { pi, id, d: HEROES[id], S, stats, gifts, gaveW: -1, atGift: null, bot: p.bot, x, y, z, vx: 0, vy: 0, vz: 0, yaw: Math.atan2(w.lamp.x - x, w.lamp.z - z) + PI6, face: 0, move: 0, ground: true, jumps: 0, hp: S.hp, nerve: 70, flare: 15, gainN: 0, streak: 0, streakT: 0, hs: 0, cd: { sec: 0, q: 0, e: 0, r: 0, dodge: 0, atk: 0 }, combo: 0, comboT: 0, act: null, actT: 0, down: 0, inv: 0, flash: 0, hold: 0, faceT: 0, throwN: 0, quiet: 9, wick: 1, ghost: null, near: null, sellT: 0, aim: [x, y + 1, z + 5], swim: false, glide: false, hurtK: 0 };
   }
   function swap(w, h, id) {
     if (w.heroes.some((o) => o !== h && o.id === id)) return false;
@@ -32928,7 +33062,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
       }
       return;
     }
-    const echo = h.S.perks.echo && Math.random() < 0.15;
+    const echo = Math.random() < (h.S.perks.echo ? 0.15 : 0) + (h.S.echoP || 0);
     if (a.ult) h.flare = echo ? 50 : 0;
     else if (!echo) h.nerve -= c;
     h.cd[slot] = echo ? 0.3 : a.cd;
@@ -33134,6 +33268,21 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
           h.near = t;
         }
       }
+    }
+    h.atGift = null;
+    if (w.gifts && h.gaveW !== w.wave && !h.ghost) {
+      let bd = 1.9;
+      for (const g2 of w.gifts) {
+        const d = hyp(g2.x - h.x, g2.z - h.z);
+        if (d < bd) {
+          bd = d;
+          h.atGift = g2;
+        }
+      }
+    }
+    if (h.atGift) {
+      h.near = null;
+      if (I.use) w.gift(h, h.atGift.k);
     }
     if (h.near && I.use) {
       const t = h.near;
@@ -34563,7 +34712,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
       e.prime = 0;
       if (this.t - (h.chT ?? -9) > 1.3) h.chain = 0;
       h.chT = this.t;
-      const n = ++h.chain, cross = el2 !== h.d.elem ? 1.5 : 1, r = el2 === "powder" ? 4 : 3.1, D2 = 58 * S.abil * cross * (1 + Math.min(n - 1, 14) * 0.05) * (el2 === "powder" ? 1.3 : 1), q = { pi: s.pi, S, elem: el2, echo: 1, ab: 1, from: [e.x, e.z] }, x = e.x, z = e.z, next = [];
+      const n = ++h.chain, cross = el2 !== h.d.elem ? 1.5 : 1, r = (el2 === "powder" ? 4 : 3.1) + (h.S.burstR || 0), D2 = 58 * S.abil * (h.S.burst || 1) * cross * (1 + Math.min(n - 1, 14) * 0.05) * (el2 === "powder" ? 1.3 : 1), q = { pi: s.pi, S, elem: el2, echo: 1, ab: 1, from: [e.x, e.z] }, x = e.x, z = e.z, next = [];
       h.flare = Math.min(100, h.flare + 1.4);
       h.nerve = Math.min(100, h.nerve + (el2 === "steam" ? 5 : 2));
       h.best = Math.max(h.best || 0, n);
@@ -34651,8 +34800,45 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
       this.haul[pi].push(g2);
       this.ev("glass", { pi, item: g2 });
     }
+    // the lamp's thanks: three gifts on the side the crew starts from; the Long Night gives on every second wave
+    offer() {
+      if (this.home || this.mode === "night" && this.wave % 2) return;
+      const L2 = Object.keys(GIFTS).filter((k) => this.heroes.some((h) => h.gifts.filter((g2) => g2 === k).length < 3) && (k !== "wick" || this.lamp.hp < this.lampMax * 0.8)), pick3 = [];
+      while (pick3.length < 3 && L2.length) pick3.push(L2.splice(Math.floor(Math.random() * L2.length), 1)[0]);
+      const s = this.map.start[0], a0 = Math.atan2(s[0] - this.lamp.x, s[1] - this.lamp.z), R5 = this.lamp.r + 2.6;
+      this.gifts = pick3.map((k, i) => {
+        let x = 0, z = 0;
+        for (let n = 0; n < 12; n++) {
+          const a = a0 + (i - 1) * 0.72 + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.35, r = R5 + (n > 7 ? 1.2 : 0);
+          x = this.lamp.x + Math.sin(a) * r;
+          z = this.lamp.z + Math.cos(a) * r;
+          if (!this.blocked(x, z, 0.5, this.g.at(x, z)) && !this.towers.some((t) => hyp(t.x - x, t.z - z) < 1.3)) break;
+        }
+        return { k, x, z, y: this.g.at(x, z), t: 0 };
+      });
+      this.ev("offer", {});
+    }
+    gift(h, k) {
+      if (!this.gifts || h.gaveW === this.wave || !this.gifts.some((g3) => g3.k === k)) return false;
+      h.gaveW = this.wave;
+      h.gifts.push(k);
+      const f = h.hp / h.S.hp;
+      h.S = h.stats(h.id);
+      h.hp = h.S.hp * f;
+      const S = { [h.id]: h.S };
+      for (const t of this.towers) if (t.pi === h.pi) {
+        t.S = S[t.d.hero] = S[t.d.hero] || h.stats(t.d.hero);
+        scale(this, t);
+      }
+      GIFTS[k].now?.(this, h);
+      const g2 = this.gifts.find((q) => q.k === k);
+      this.ev("gift", { pi: h.pi, k, x: g2.x, y: g2.y + 1.2, z: g2.z });
+      if (this.heroes.every((o) => o.gaveW === this.wave)) this.gifts = null;
+      return true;
+    }
     // ---- phases ----
     start() {
+      this.gifts = null;
       this.phase = "wave";
       this.phaseT = 0;
       this.save();
@@ -34710,6 +34896,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
       }
       this._wrecks();
       this.ev("build", {});
+      this.offer();
     }
     save() {
       this.snap = { wave: this.wave, lamp: this.lamp.hp, salvage: [...this.salvage], towers: this.towers.map((t) => ({ id: t.id, pi: t.pi, x: t.x, z: t.z, yaw: t.yaw, tier: t.tier, hp: t.hp, S: t.S })) };
@@ -34717,6 +34904,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
     retry() {
       const s = this.snap;
       this.over = null;
+      this.gifts = null;
       this.wave = s.wave;
       this.phase = "build";
       this.phaseT = 0;
@@ -34771,6 +34959,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
         if (this.ready.every((r, i) => r || this.heroes[i].bot) && this.phaseT > 0.5 && this.ready.some((r) => r)) this.start();
         else if (this.mode === "night" && this.phaseT > 40) this.start();
       }
+      if (this.gifts) for (const g2 of this.gifts) g2.t += dt;
       if (this.phase === "wave") {
         spawn(this, dt);
         if (!this.queue.length && !this.enemies.length) this.endWave();
@@ -35071,6 +35260,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
     };
     if (h.down) return I;
     if (w.phase === "build") {
+      if (w.gifts && h.gaveW !== w.wave) w.gift(h, w.gifts[Math.floor(Math.random() * w.gifts.length)].k);
       const wait = o.wait ?? 1.2;
       if (B.wave !== w.wave) {
         B.wave = w.wave;
@@ -35846,6 +36036,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
       return b ? `${a} ${RING} prime the Murk. ${b} ${STAR} bursts every primed one nearby, and bursts chain. Hitting things refills your nerve.` : `${a} ${RING} prime the Murk. Your ${u ? `<kbd>${u}</kbd>` : "flare move"} ${STAR} bursts them all, and bursts chain. Hitting things refills your nerve.`;
     }],
     flare: ["Your flare is full", (k, h) => `${KB[k].a[3] ? `Press <kbd>${KB[k].a[3]}</kbd>` : "Tap the glowing ability"} for <b class="w">${h.d.abil[2].name}</b>. It bursts everything that is primed.`],
+    gift: ["A gift from the lamp", (k) => `Three lights circle the Great Lamp. Walk up to one and ${k === "touch" ? "tap Fix" : `press <kbd>${KB[k].use}</kbd>`} to keep it for the whole voyage.`],
     fix: ["Mend and improve", (k) => `Stand by a contraption and press <kbd>${KB[k].use}</kbd> to repair it, or to upgrade it when it is whole.`],
     tide: ["Mind the tide", () => "The sea moves between waves. Low tide opens the seabed and uncovers wrecks to loot. High tide drowns low ground and brings swimmers."]
   };
@@ -36666,7 +36857,11 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
           this.done("build");
           break;
         case "clear":
-          if (!w.over) this.banner(`Wave ${e.n} cleared`, "", 1.6);
+          if (!w.over) this.banner(`Wave ${e.n} cleared`, w.gifts ? "The lamp offers each Keeper a gift" : "", 2.2);
+          break;
+        case "gift":
+          this.note(e.pi, `${GIFTS[e.k].name}. ${GIFTS[e.k].desc}`, GIFTS[e.k].col, 3800);
+          G2.prof.tips.gift = 1;
           break;
         case "tide":
           setTimeout(() => {
@@ -36787,6 +36982,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
           if (!v.did.move && w.wave === 0) k = "move";
           else if (mine < 1) k = "build";
           else if (w.wave === 0 && mine >= 2) k = "ready";
+          else if (w.gifts && !T.gift && h.gaveW !== w.wave) k = "gift";
           else if (w.wave > 0 && !v.did.fix && !T.fix) k = "fix";
           else if (w.wave > 0 && !T.tide && w.tide === "low") k = "tide";
           else if (w.wave > 0 && !v.did.splice && !T.splice) k = "splice";
@@ -36938,6 +37134,9 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
           else if (h.ghost) {
             const g2 = h.ghost, t = TOWERS[g2.id];
             ask = `<b>${t.name}</b><br>${t.desc}<br>${g2.why ? `<span class="bad">${g2.why}</span>` : g2.link ? `<span class="ok">Splices with ${g2.link.d.name}: ${ELEM[elemOf(g2.link.d)].splice}</span>` : `<kbd>${v.k.ok}</kbd> build ${v.k.rot ? `<kbd>${v.k.rot}</kbd> turn ` : ""}<kbd>${v.k.no}</kbd> cancel`}`;
+          } else if (h.atGift && !h.down) {
+            const g2 = GIFTS[h.atGift.k];
+            ask = `<b>${g2.name}</b><br>${g2.desc}<br><kbd>${v.k.use}</kbd> take it for this voyage`;
           } else if (h.near && !h.down) {
             const t = h.near, st = "\u2605".repeat(t.tier);
             ask = h.sellT > 0 ? `<b>Selling ${t.d.name}</b><br>${Math.min(99, Math.round(h.sellT / 0.75 * 100))}%` : `<b>${t.d.name} ${st}</b>${t.link ? ` with ${ELEM[elemOf(t.link.d)].name}` : ""}<br>${t.wetD > 0.35 ? elemOf(t.d) === "storm" ? '<span class="ok">Loves the water, 50% faster.</span> ' : '<span class="bad">Drenched, half speed.</span> ' : ""}${t.hp < t.max - 1 ? `<kbd>${v.k.use}</kbd> repair ${fixPrice(t)}` : t.tier < 3 ? `<kbd>${v.k.use}</kbd> upgrade ${upPrice(t)}` : "Fully upgraded"} <kbd>${v.k.sell}</kbd> sell`;
@@ -36970,7 +37169,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
         this.lastTide = w.map.id + w.wave + w.phase;
         M.draw(bg.getContext("2d"), w.water, cx - S / 2, cz - S / 2, S);
         const c2 = bg.getContext("2d");
-        if (w.phase === "build" || w.phase === "wave") {
+        if (!w.home && (w.phase === "build" || w.phase === "wave")) {
           c2.lineWidth = 5;
           c2.lineCap = c2.lineJoin = "round";
           c2.setLineDash([2, 9]);
@@ -36995,6 +37194,11 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
         if (st) c.stroke();
       };
       dot(w.lamp.x, w.lamp.z, 8, "#ffe27a");
+      if (w.home) for (const k2 of ["chart", "forge", "crew", "stores", "pets"]) {
+        const q = w.map.spots?.[k2];
+        if (q) dot(q[0], q[1], 6, "#ffb02a");
+      }
+      for (const g2 of w.gifts || []) dot(g2.x, g2.z, 4.5, GIFTS[g2.k].col);
       for (const t of w.towers) {
         c.fillStyle = ["#ff5a45", "#1fc9b6", "#ffc83a", "#b085ff"][t.pi];
         c.fillRect(X(t.x) - 3.5, Z(t.z) - 3.5, 7, 7);
@@ -37025,7 +37229,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
         this.swap(null);
         return;
       }
-      this.swap(el(`<div class="box"><h2>${settings ? "Settings" : "Paused"}</h2>${settings ? this.p_settings().replace(/<h2>.*?<\/h2>/, "").replace(/<h3>Your save[\s\S]*$/, "") : `<p>${MISSIONS[this.G.w.map.id].name}, wave ${this.G.w.wave + 1}. Difficulty: ${this.G.w.diff.name}.</p>`}<div class="btns"><button class="go" data-a="resume">Back to it</button>${settings ? "" : '<button data-a="psettings">Settings and controls</button>' + FULL()}<button data-a="quit">Leave with what you have</button></div></div>`, "scr over"));
+      this.swap(el(`<div class="box"><h2>${settings ? "Settings" : "Paused"}</h2>${settings ? this.p_settings().replace(/<h2>.*?<\/h2>/, "").replace(/<h3>Your save[\s\S]*$/, "") : `<p>${MISSIONS[this.G.w.map.id].name}, wave ${this.G.w.wave + 1}. Difficulty: ${this.G.w.diff.name}.</p>${this.G.w.heroes.some((h) => h.gifts.length) ? `<div class="gfs">${this.G.w.heroes.map((h, i) => h.gifts.length && this.G.players[i].dev.type !== "bot" ? `<p><b>${h.d.nick}</b> ${h.gifts.map((g2) => `<span style="--g:${GIFTS[g2].col}" title="${GIFTS[g2].desc}">${GIFTS[g2].name}</span>`).join("")}</p>` : "").join("")}</div>` : ""}`}<div class="btns"><button class="go" data-a="resume">Back to it</button>${settings ? "" : '<button data-a="psettings">Settings and controls</button>' + FULL()}<button data-a="quit">Leave with what you have</button></div></div>`, "scr over"));
     }
     results(won, r) {
       const G2 = this.G, w = G2.w, items = [...w.worn || [], ...r?.items || []], night = w.mode === "night", S = (i) => w.stats[i], cards = w.heroes.map((h, i) => {
@@ -37659,6 +37863,13 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
               this.bell(147, t, 0.3, 2, o);
             }
           }
+          break;
+        case "offer":
+          this.arp([74, 78, 81, 86, 90], t, 0.11, "sine", 0.17, 1.4, this.fx);
+          break;
+        case "gift":
+          this.arp([69, 74, 78, 81, 86, 93], t, 0.045, "triangle", 0.2, 0.9, this.fx);
+          this.bell(587, t, 0.12, 1.6, this.fx);
           break;
         case "glass":
           this.arp([86, 91, 98, 103], t, 0.06, "sine", 0.2, 0.9, this.fx);

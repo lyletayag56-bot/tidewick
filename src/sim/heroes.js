@@ -1,11 +1,11 @@
 // Keepers: movement, weapons, abilities, building.
-import { HEROES, TOWERS, TIER } from './data.js';
+import { HEROES, TOWERS, TIER, GIFTS } from './data.js';
 import { hyp, clamp, rnd, wrap, GRAV } from './world.js';
 import * as T from './towers.js'; import * as A from './allies.js';
 const { sin, cos, min, max, PI } = Math;
 export function make(w, pi, p) {
-  const id = p.hero, S = p.stats(id), [x, z] = w.map.start[pi % 4], y = w.g.at(x, z);
-  return { pi, id, d: HEROES[id], S, stats: p.stats, bot: p.bot, x, y, z, vx: 0, vy: 0, vz: 0, yaw: Math.atan2(w.lamp.x - x, w.lamp.z - z) + PI, face: 0, move: 0, ground: true, jumps: 0, hp: S.hp, nerve: 70, flare: 15, gainN: 0, streak: 0, streakT: 0, hs: 0, cd: { sec: 0, q: 0, e: 0, r: 0, dodge: 0, atk: 0 }, combo: 0, comboT: 0, act: null, actT: 0, down: 0, inv: 0, flash: 0, hold: 0, faceT: 0, throwN: 0, quiet: 9, wick: 1, ghost: null, near: null, sellT: 0, aim: [x, y + 1, z + 5], swim: false, glide: false, hurtK: 0 };
+  const id = p.hero, gifts = [], stats = (k) => { const S = p.stats(k); for (const g of gifts) GIFTS[g].S?.(S); return S; }, S = stats(id), [x, z] = w.map.start[pi % 4], y = w.g.at(x, z);
+  return { pi, id, d: HEROES[id], S, stats, gifts, gaveW: -1, atGift: null, bot: p.bot, x, y, z, vx: 0, vy: 0, vz: 0, yaw: Math.atan2(w.lamp.x - x, w.lamp.z - z) + PI, face: 0, move: 0, ground: true, jumps: 0, hp: S.hp, nerve: 70, flare: 15, gainN: 0, streak: 0, streakT: 0, hs: 0, cd: { sec: 0, q: 0, e: 0, r: 0, dodge: 0, atk: 0 }, combo: 0, comboT: 0, act: null, actT: 0, down: 0, inv: 0, flash: 0, hold: 0, faceT: 0, throwN: 0, quiet: 9, wick: 1, ghost: null, near: null, sellT: 0, aim: [x, y + 1, z + 5], swim: false, glide: false, hurtK: 0 };
 }
 export function swap(w, h, id) { if (w.heroes.some((o) => o !== h && o.id === id)) return false; const f = h.hp / h.S.hp; h.id = id; h.d = HEROES[id]; h.S = h.stats(id); h.hp = h.S.hp * f; h.act = null; h.ghost = null; h.smoke = h.over = h.press = 0; h.dash = null; h.cd = { sec: 0, q: 0, e: 0, r: 0, dodge: 0, atk: 0 }; w.ev('swap', { x: h.x, y: h.y, z: h.z, pi: h.pi, id }); return true; }
 export function heal(w, h, n, quiet) { if (h.down) return; const a = min(n, h.S.hp - h.hp); if (a > 0) { h.hp += a; w.stats[h.pi].heal += a; if (!quiet && a > 2) w.ev('heal', { x: h.x, y: h.y + 1.4, z: h.z, n: Math.round(a) }); } }
@@ -86,7 +86,7 @@ const ABIL = {
 };
 function use(w, h, slot) {
   const i = { q: 0, e: 1, r: 2 }[slot], a = slot === 'sec' ? h.d.secondary : h.d.abil[i]; if (h.cd[slot] > 0) return; const c = a.cost * h.S.cheap, short = a.ult ? h.flare < 100 : h.nerve < c; if (short) { if (!(h.noT > 0)) { h.noT = 0.6; w.ev('nerve', { pi: h.pi, ult: a.ult }); } return; }
-  const echo = h.S.perks.echo && Math.random() < 0.15; if (a.ult) h.flare = echo ? 50 : 0; else if (!echo) h.nerve -= c; h.cd[slot] = echo ? 0.3 : a.cd; h.faceT = 1.2; if (h.ghost) h.ghost = null; h.face = h.aimYaw; if (slot === 'sec') SECOND[h.id](w, h); else ABIL[a.id](w, h); w.ev('ability', { pi: h.pi, id: a.id || h.id, slot, x: h.x, y: h.y, z: h.z, ult: a.ult ? 1 : 0, yaw: h.face });
+  const echo = Math.random() < (h.S.perks.echo ? 0.15 : 0) + (h.S.echoP || 0); if (a.ult) h.flare = echo ? 50 : 0; else if (!echo) h.nerve -= c; h.cd[slot] = echo ? 0.3 : a.cd; h.faceT = 1.2; if (h.ghost) h.ghost = null; h.face = h.aimYaw; if (slot === 'sec') SECOND[h.id](w, h); else ABIL[a.id](w, h); w.ev('ability', { pi: h.pi, id: a.id || h.id, slot, x: h.x, y: h.y, z: h.z, ult: a.ult ? 1 : 0, yaw: h.face });
 }
 export function update(w, h, dt, I) {
   if (h.hs > 0) { h.hs -= dt; dt *= 0.15; } if (h.streakT > 0 && (h.streakT -= dt) <= 0) h.streak = 0; // a clean hit holds the blade for a moment
@@ -110,6 +110,7 @@ export function update(w, h, dt, I) {
   if (I.pick !== undefined && I.pick !== null) { const id = h.d.towers[I.pick]; h.ghost = h.ghost && h.ghost.id === id ? null : { id, rot: h.ghost?.rot || 0 }; w.ev('ui', { pi: h.pi, k: 'pick' }); } if (h.ghost) { if (I.cancel) h.ghost = null; else { const g = h.ghost, d = TOWERS[g.id]; g.rot += (I.rot || 0) * dt * 2.6 + (I.rotStep || 0) * PI / 8; const p = ground(w, h, 7.5); const dd = hyp(p[0] - h.x, p[2] - h.z); if (dd < 1.7) { p[0] = h.x + sin(h.aimYaw) * 1.7; p[2] = h.z + cos(h.aimYaw) * 1.7; } g.x = p[0]; g.z = p[2]; g.yaw = h.aimYaw + g.rot; g.y = w.g.at(g.x, g.z, h.y + 1.5); g.why = T.why(w, h, g); g.ok = !g.why; g.link = T.partner(w, d, g.x, g.z, null, S); if (I.confirm) { if (g.ok) { T.build(w, h, g); if (w.salvage[h.pi] < d.cost * S.cost || I.once) h.ghost = null; } else w.ev('no', { pi: h.pi, why: g.why }); } } }
   // the contraption at hand
   h.near = null; if (!h.ghost) { let bd = 3.1; for (const t of w.towers) { const dx = t.x - h.x, dz = t.z - h.z, d = hyp(dx, dz) - (t.d.w ? 0.6 : 0), a = Math.abs(wrap(Math.atan2(dx, dz) - h.aimYaw)); if (d + a * 0.5 < bd) { bd = d + a * 0.5; h.near = t; } } }
+  h.atGift = null; if (w.gifts && h.gaveW !== w.wave && !h.ghost) { let bd = 1.9; for (const g of w.gifts) { const d = hyp(g.x - h.x, g.z - h.z); if (d < bd) { bd = d; h.atGift = g; } } } if (h.atGift) { h.near = null; if (I.use) w.gift(h, h.atGift.k); }
   if (h.near && I.use) { const t = h.near; if (t.hp < t.max - 1) T.repair(w, h, t); else T.upgrade(w, h, t); } if (h.near && I.sell) { h.sellT += dt; if (h.sellT > 0.75) { T.sell(w, h, h.near); h.sellT = -0.6; } } else h.sellT = 0;
   if (I.ready && w.phase === 'build' && !w.home) { w.ready[h.pi] = !w.ready[h.pi]; w.ev('ready', { pi: h.pi, on: w.ready[h.pi] }); } if (I.to && w.phase === 'build' && I.to !== h.id) swap(w, h, I.to); if (I.swap && w.phase === 'build') { const L = Object.keys(HEROES); let i = L.indexOf(h.id); for (let k = 0; k < L.length; k++) { i = (i + 1) % L.length; if (swap(w, h, L[i])) break; } }
 }
