@@ -1,7 +1,7 @@
 // Builds each map's terrain in a worker, cached by source.
 import { Worker, isMainThread, parentPort } from 'node:worker_threads'; import { createHash } from 'node:crypto';
 import fs from 'node:fs'; import path from 'node:path'; import v8 from 'node:v8'; import { fileURLToPath } from 'node:url'; import { packModel } from '../pack.mjs';
-const here = path.dirname(fileURLToPath(import.meta.url)), IDS = ['quay', 'kelp', 'rime', 'wrack'];
+const here = path.dirname(fileURLToPath(import.meta.url)), IDS = ['quay', 'kelp', 'rime', 'wrack', 'port'];
 export async function buildMaps(pk, cacheDir) {
   const sdf = fs.readFileSync(path.join(here, '../sdf.mjs'), 'utf8'), cut = (a, b) => sdf.slice(sdf.indexOf(a), sdf.indexOf(b)), common = fs.readFileSync(path.join(here, 'lib.mjs'), 'utf8') + cut('// Value noise', 'class Part') + cut('// Surface nets', 'const DIRS') + cut('export function simplify', 'export function buildSculpt'), out = []; // only the meshing code matters to a map
   const jobs = IDS.filter((id) => fs.existsSync(path.join(here, id + '.mjs'))).map((id) => [id, path.join(cacheDir, `map-${id}-` + createHash('sha1').update(common).update(fs.readFileSync(path.join(here, id + '.mjs'))).digest('hex').slice(0, 16))]);
