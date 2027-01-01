@@ -54,3 +54,13 @@ Why: v1 rendered at 28% of pixels on 2x screens, flat clay surfaces, pink haze. 
 - Portraits are baked by `tools/build.mjs` and shipped as pictures, which removed most of the loading time.
 - Automatic quality measures real frame time, reacts within about five seconds and ignores single hiccups.
 - The Long Dead has its own ship (`tools/sculpt/ghost.mjs`). Rime's boss was eased: bots ended voyages there at 0 to 85% lamp before, 54 to 100% after.
+
+## Difficulty and loot
+- Ten levels on every map, opened one at a time by winning the one before: Calm, Choppy, Stormy, Maelstrom, Abyss I to VI. All numbers sit in `DIFFS` (`src/sim/data.js`); saves from before keep their wins.
+- Item strength depends on where it was found, not on the Keeper's level: `depthOf` and `budget` in `src/sim/profile.js`. Each level drops items about 1.5 times stronger than the last, with a worst rarity that rises. Deepforged (two perks) only drops in the Abyss.
+- First win on a level: one guaranteed better item. Wins pay 3 to 7 prizes. Later maps, waves and bosses add a little.
+- `need` is the gear power that gives an even chance or better, measured with computer players (`test/ladder.mjs`, `test/career.mjs`), and shown in the harbour next to your own.
+- Changed Murk (`MUTES`): Crusted, Riptide, Brooding, Inkblood, Bell-warded, Tide-fed. One new kind per level from Choppy to Abyss III.
+- A Keeper in weak gear counts as wearing 70% of the best-dressed Keeper's (`LEND`), so swapping mid-voyage stays useful.
+- Weather per level: `weather()` in `src/render/env.js`. Storm palette up to Maelstrom; the Abyss runs teal, violet, red.
+- A wave longer than four and a half minutes turns on the lamp, so no fight can hang.

@@ -1,4 +1,5 @@
 // Procedural animation. Each function poses a rig from simulation state; rotations are radians, -x on a limb swings it forward.
+import { MUTES } from '../sim/data.js'; const MUTE_IDS = Object.keys(MUTES);
 const { sin, cos, min, max, abs, hypot, PI } = Math; const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, ez = (t) => t * t * (3 - 2 * t), wrap = (a) => { a = (a + PI) % (2 * PI); return a < 0 ? a + PI : a - PI; };
 const seg = (t, a, b) => cl((t - a) / (b - a)); const kf = (t, ks) => { for (let i = 1; i < ks.length; i++) if (t <= ks[i][0]) return lerp(ks[i - 1][1], ks[i][1], ez(seg(t, ks[i - 1][0], ks[i][0]))); return ks[ks.length - 1][1]; };
 const both = (p, n, x, y = 0, z = 0) => { p.r(n + 'L', x, -y, -z); p.r(n + 'R', x, y, z); };
@@ -73,7 +74,7 @@ export const ENEMY = {
   tentacle(p, e, t) { const w = e.wind > 0 ? ez(cl(1 - e.wind / 0.8)) : 0, b = e.wind <= 0 && e.atk > 0.78 && e.atk < 1.7 ? (e.atk < 1.1 ? 1 : 1 - (e.atk - 1.1) / 0.6) : 0; for (let i = 0; i < 8; i++) p.r('b' + i, sin(t * 1.5 - i * 0.55 + e.ph) * 0.1 + 0.1 * (i > 3 ? 1 : 0) - 0.16 * w + (i < 1 ? 0.95 : 0.1) * b, 0, cos(t * 1.2 - i * 0.5 + e.ph) * 0.09 * (1 - b)); },
 };
 export function enemy(p, e, st, t, dt) {
-  p.reset(); st.ph = (st.ph ?? e.ph) + dt * (e.stun > 0 || e.air > 0 ? 0 : Math.hypot(e.vx, e.vz) * (e.d.big ? 2.1 : 3.6) / e.k); p.fx = [e.flash * 0.75, e.frozen > 0 || (e.slowT > 0 && e.slow > 0.3) ? 0.45 : 0, 0, e.burn > 0 ? 1 : e.sh > 1 ? -0.8 : 0]; p.tint = e.el ? [1, 1, 1, 1] : [st.r ??= 0.55 + Math.random() * 0.45, st.g ??= 0.55 + Math.random() * 0.45, st.b ??= 0.55 + Math.random() * 0.45, 0];
+  p.reset(); st.ph = (st.ph ?? e.ph) + dt * (e.stun > 0 || e.air > 0 ? 0 : Math.hypot(e.vx, e.vz) * (e.d.big ? 2.1 : 3.6) / e.k); p.fx = [e.flash * 0.75, e.frozen > 0 || (e.slowT > 0 && e.slow > 0.3) ? 0.45 : 0, 0, e.burn > 0 ? 1 : e.sh > 1 && e.mute !== 'crusted' ? -0.8 : 0]; p.tint = e.mute ? [0.8, 0.8, 0.8, 2 + MUTE_IDS.indexOf(e.mute)] : e.el ? [1, 1, 1, 1] : [st.r ??= 0.55 + Math.random() * 0.45, st.g ??= 0.55 + Math.random() * 0.45, st.b ??= 0.55 + Math.random() * 0.45, 0];
   ENEMY[e.kind](p, e, t, st.ph); const air = e.air > 0 && !e.leap, fl = e.float > 0; st.tum = air || fl ? (st.tum || 0) + dt * (fl ? 1.2 : 5) : (st.tum || 0) * Math.max(0, 1 - dt * 12); const wob = e.stun > 0 ? sin(t * 22) * 0.07 : 0, rise = e.kind === 'tentacle' ? -(1 - (e.rise ?? 1)) * 6 : 0, hurt = e.flash > 0 ? 1 - e.flash * 0.08 : 1, bob = e.kind === 'raft' ? sin(t * 1.8 + e.ph) * 0.06 : 0; st.born = min(1, (st.born ?? 0) + dt * 3); p.solve(e.x, e.y + rise + bob, e.z, e.yaw, e.k * (0.4 + 0.6 * st.born), e.d.big ? 0 : sin(st.tum) * (st.tum > 0.01 ? 0.6 : 0), wob + (e.kind === 'raft' ? sin(t * 1.3 + e.ph) * 0.05 : 0), hurt); if (fl) p.fx[3] = -1; return p;
 }
 export function tower(p, w, o, st, t, dt, col) {

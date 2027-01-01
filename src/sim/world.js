@@ -1,5 +1,5 @@
 // Mission state and rules. No DOM, no three.js: the same code runs headless in tests.
-import { HEROES, TOWERS, TIER, ENEMIES, MISSIONS, DIFFS, ELEM } from './data.js';
+import { HEROES, TOWERS, TIER, ENEMIES, MISSIONS, MAP_IDS, DIFFS, MUTES, ELEM } from './data.js';
 import { rollItem } from './profile.js';
 import * as H from './heroes.js'; import * as T from './towers.js'; import * as E from './enemies.js'; import * as A from './allies.js';
 export const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a = 1, b = 0) => b + Math.random() * (a - b), wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; };
@@ -8,11 +8,11 @@ export const GRAV = 22;
 export class World {
   // players: [{ hero, stats(heroId) => derived stats, bot }]
   constructor(o) {
-    this.map = o.map; this.g = o.ground; this.mode = o.mode || 'voyage'; this.diff = DIFFS[o.diff || 0]; this.mis = MISSIONS[o.map.id]; this.np = o.players.length; this.events = []; this.t = 0; this.nid = 1;
+    this.map = o.map; this.g = o.ground; this.mode = o.mode || 'voyage'; this.diff = DIFFS[o.diff || 0]; this.mis = MISSIONS[o.map.id]; this.tier = this.diff.id; this.mk = this.mis.k ** this.diff.gap; this.mutes = Object.keys(MUTES).filter((k) => MUTES[k].from <= this.tier); this.met = new Set(); this.np = o.players.length; this.events = []; this.t = 0; this.nid = 1;
     this.phase = 'build'; this.wave = 0; this.waves = this.mode === 'night' ? [] : this.mis.waves; this.tide = this.waveDef(0)[0]; this.water = this.map.tide[this.tide]; this.phaseT = 0; this.over = null;
     this.lampMax = this.mis.lampHp; this.lamp = { x: this.map.lamp[0], z: this.map.lamp[1], y: this.g.h(...this.map.lamp), hp: this.lampMax, r: 2.15, h: 4.6, hit: 0 };
     this.enemies = []; this.allies = []; this.towers = []; this.shots = []; this.zones = []; this.picks = []; this.queue = []; this.links = []; this.rigMax = this.mis.rig + 8 * (this.np - 1); this.rig = 0; this.total = 0; this.dead = 0; this.boss = null;
-    this.stats = o.players.map(() => ({ dmg: 0, kills: 0, tdmg: 0, built: 0, up: 0, heal: 0, downs: 0, crit: 0 })); this.haul = o.players.map(() => []); this.xp = o.players.map(() => 0); this.salvage = o.players.map(() => this.mis.salvage); this.counts = {};
+    this.stats = o.players.map(() => ({ dmg: 0, kills: 0, tdmg: 0, built: 0, up: 0, heal: 0, downs: 0, crit: 0 })); this.haul = o.players.map(() => []); this.xp = o.players.map(() => 0); this.salvage = o.players.map(() => Math.round(this.mis.salvage * (1 + 0.07 * this.tier) / 10) * 10); this.counts = {};
     this._colliders(); this._lanes(); this.g.floats = (this.map.floes || []).map(([x, z, r]) => ({ x, z, r, y: -9, on: false })); this._floes();
     this.heroes = o.players.map((p, i) => H.make(this, i, p)); this.ready = o.players.map((p) => false); this._forecast(); this._wrecks(); this.snap = null; this.save();
   }
@@ -33,7 +33,10 @@ export class World {
       put('scuttlet', b * 0.6); if (n > 0) put('inkjack', b * 0.14); if (tide === 'high') { put('slick', b * 0.35); put('raft', b / 16); put('drifter', b * 0.2); } else { if (n > 1) put('gulper', b * 0.16); if (n > 2) put('hatchguard', b * 0.12); } if (n > 2) put('bruiser', b / 24); if (n > 3) put('cantor', b / 20); if (n > 3) put('lurefiend', b / 22); if (n % 5 === 4) m[['hullabaloo', 'bellwether', 'rime'][Math.floor(n / 5) % 3]] = 1; this.waves.push([tide, m]);
     } return this.waves[i];
   }
-  get dmgK() { return this.diff.dmg * Math.sqrt(this.mis.k) * (1 + 0.05 * this.wave); }
+  get hpK() { return this.diff.hp * this.mk; }
+  get dmgK() { return this.diff.dmg * Math.sqrt(this.mk) * (1 + 0.05 * this.wave); }
+  get lampK() { return this.diff.lamp * Math.sqrt(this.mk) * (1 + 0.05 * this.wave) * this.fury; }
+  get fury() { return this.phase === 'wave' ? 1 + Math.max(0, this.phaseT - 270) / 40 : 1; } // a wave that drags on turns on the lamp, so nobody is stuck in a fight they can neither win nor lose
   get lastWave() { return this.mode === 'night' ? 1e9 : this.waves.length - 1; }
   _forecast() { // which lanes the coming wave will use, and how much of it
     const [tide, mix, only] = this.waveDef(this.wave); let L = this.lanes.filter((l) => this.open(l, tide) > 0); if (only) L = L.filter((l) => only.includes(l.id)); this.plan = { tide, mix, lanes: L, boss: Object.keys(mix).find((k) => ENEMIES[k].boss) };
@@ -56,7 +59,7 @@ export class World {
     if (e.dead || e.hide) return 0; const S = s.S; let crit = false; if (s.wet) e.wet = Math.max(e.wet, s.wet); if (S && s.pi !== undefined && !s.quiet && Math.random() < S.crit + (s.critP || 0)) { crit = true; dmg *= 1.75; }
     if (S?.perks.bell && this.phase === 'wave' && this.phaseT < 15) dmg *= 1.3; if (s.elem === 'storm' && e.wet > 0) dmg *= 1.5; if (e.d.boss && s.stun) s.stun *= 0.25; if (e.vuln > 0) dmg *= 1.6; if (e.mark > 0) dmg *= 1.2; if (e.hex > 0) dmg *= 1.15;
     if (e.d.shield && !s.pierceShield && s.from && !e.stun && e.air <= 0) { const a = Math.abs(wrap(Math.atan2(s.from[0] - e.x, s.from[1] - e.z) - e.yaw)); if (a < 1.1) { dmg *= 1 - e.d.shield; this.ev('block', { x: e.x + Math.sin(e.yaw) * 0.8, y: e.y + 1, z: e.z + Math.cos(e.yaw) * 0.8 }); if (s.knock) s = { ...s, knock: s.knock * 0.3, stun: 0 }; } }
-    if (e.armor) dmg *= 1 - e.armor; if (e.sh > 0) { const a = Math.min(e.sh, dmg); e.sh -= a; dmg -= a * 0.8; }
+    if (e.mute === 'warded') { dmg *= s.tower ? 0.3 : 1.3; if (s.tower && !s.quiet && Math.random() < 0.25) this.ev('block', { x: e.x, y: e.y + e.d.h * 0.6, z: e.z, k: 'ward' }); } if (e.armor) dmg *= 1 - e.armor; if (e.sh > 0) { const a = Math.min(e.sh, dmg); e.sh -= a; dmg -= a * 0.8; }
     e.hp -= dmg; e.flash = Math.max(e.flash, s.quiet ? 0.28 : 1); e.hurtT = 0; if (s.pi !== undefined) { const st = this.stats[s.pi], real = Math.min(dmg, dmg + Math.min(0, e.hp)); if (s.tower) { st.tdmg += real; s.tower.dealt += real; } else { st.dmg += real; e.aggro = s.pi; e.aggT = 4; const h = this.heroes[s.pi]; if (!s.quiet) h.nerve = Math.min(100, h.nerve + Math.min(3, real * 0.03)); if (S?.perks.thief) H.heal(this, h, real * 0.03, true); } }
     if (!s.quiet || crit) this.ev('num', { x: e.x, y: e.y + e.d.h * e.k + 0.2, z: e.z, n: Math.max(1, Math.round(dmg)), crit, elem: s.elem, tw: !!s.tower, pi: s.pi });
     if (s.burn && e.wet <= 0) { e.burn = Math.max(e.burn, 4); e.burnD = Math.max(e.burnD, s.burn); e.burnBy = s; } if (s.elem === 'flame') e.frozen = 0; if (s.stun) e.stun = Math.max(e.stun, s.stun * (e.d.big ? 0.5 : 1)); if (s.slow) { e.slow = Math.max(e.slow, s.slow); e.slowT = Math.max(e.slowT, 1); } if (s.hex) e.hex = Math.max(e.hex || 0, 3);
@@ -67,20 +70,21 @@ export class World {
   }
   arc(from, dmg, s, jumps, range, seen = new Set([from])) { let c = from; for (let i = 0; i < jumps; i++) { let b = null, bd = range; for (const e of this.enemies) { if (e.dead || e.hide || seen.has(e)) continue; const d = hyp(e.x - c.x, e.z - c.z); if (d < bd + e.r) { bd = d; b = e; } } if (!b) break; seen.add(b); this.ev('bolt', { a: [c.x, c.y + (c.d ? c.d.h * 0.6 : 0), c.z], b: [b.x, b.y + b.d.h * 0.6, b.z] }); this.hurt(b, dmg, s); c = b; } }
   blast(x, y, z, r, dmg, s) { this.near(x, z, r, (e) => { if (Math.abs(e.y + e.d.h * 0.4 - y) > r + 1.2) return; const d = Math.max(0, hyp(e.x - x, e.z - z) - e.r) / r; this.hurt(e, dmg * (1 - 0.5 * d), { ...s, dx: e.x - x, dz: e.z - z, from: [x, z] }); }); }
-  hitLamp(d) { d *= this.dmgK * 0.62; this.lamp.hp = Math.max(0, this.lamp.hp - d); if (this.lamp.hit <= 0) this.ev('lamphit', {}); this.lamp.hit = 0.4; if (this.lamp.hp <= 0 && !this.over) { this.over = 'lose'; this.phase = 'lose'; this.phaseT = 0; this.ev('lose', {}); } }
+  hitLamp(d) { d *= this.lampK * 0.62; this.lamp.hp = Math.max(0, this.lamp.hp - d); if (this.lamp.hit <= 0) this.ev('lamphit', {}); this.lamp.hit = 0.4; if (this.lamp.hp <= 0 && !this.over) { this.over = 'lose'; this.phase = 'lose'; this.phaseT = 0; this.ev('lose', {}); } }
   shot(o) { this.shots.push({ id: this.nid++, t: 0, life: 3, r: 0.25, pierce: 0, seen: new Set(), g: 0, ...o }); return this.shots[this.shots.length - 1]; }
   zone(o) { const z = { id: this.nid++, t: 0, tick: 0, ...o }; this.zones.push(z); return z; }
   gain(pi, n) { const h = this.heroes[pi]; this.salvage[pi] = Math.min(9999, this.salvage[pi] + n * h.S.sal); }
   drop(x, y, z, item, pi) { this.picks.push({ id: this.nid++, k: 'float', x, y: y + 0.6, z, vx: rnd(2, -2), vz: rnd(2, -2), vy: 6, item, t: 0, pi }); }
-  loot(lvlAdd = 0, min = 0, pi = 0) { const h = this.heroes[pi]; return rollItem({ lvl: Math.max(1, Math.round((this.diff.lvl + this.wave * 0.6 + Math.min(h.S.lvl, this.diff.lvl + 8)) / 2 + lvlAdd)), tier: this.diff.loot, luck: h.S.luck, hero: Math.random() < 0.6 ? h.id : null, min }); }
+  // what the sea gives up: strength comes from the difficulty level, a little from the map, the wave and luck
+  loot(bonus = 0, min = 0, pi = 0) { const h = this.heroes[pi]; return rollItem({ tier: this.tier, map: MAP_IDS.indexOf(this.map.id), wave: this.wave, bonus, min, luck: h.S.luck, hero: Math.random() < 0.6 ? h.id : null }); }
   // ---- phases ----
   start() { // the bell: build phase ends
     this.phase = 'wave'; this.phaseT = 0; this.save(); const [tide, mix] = this.waveDef(this.wave); this.queue = E.schedule(this, mix, this.plan.lanes); this.total = this.queue.length; this.dead = 0; for (const h of this.heroes) { h.ghost = null; h.wick = 1; } this.ev('wave', { n: this.wave + 1, boss: this.plan.boss });
   }
   endWave() {
-    this.ev('clear', { n: this.wave + 1 }); this.cnt('waves'); for (let i = 0; i < this.np; i++) { this.gain(i, 60 + this.wave * 14); this.xp[i] += Math.round((30 + this.wave * 12) * this.diff.xp * this.mis.k); } for (const h of this.heroes) { if (h.down) H.revive(this, h); h.hp = h.S.hp; h.nerve = 100; }
+    this.ev('clear', { n: this.wave + 1 }); this.cnt('waves'); for (let i = 0; i < this.np; i++) { this.gain(i, 60 + this.wave * 14); this.xp[i] += Math.round((30 + this.wave * 12) * this.diff.xp * this.mk); } for (const h of this.heroes) { if (h.down) H.revive(this, h); h.hp = h.S.hp; h.nerve = 100; }
     for (const t of this.towers) t.hp = Math.min(t.max, t.hp + t.max * 0.25); this.lamp.hp = Math.min(this.lampMax, this.lamp.hp + this.lampMax * 0.06); this.zones = this.zones.filter((z) => z.keep); this.shots = []; this.allies = this.allies.filter((a) => a.home);
-    if (this.wave >= this.lastWave) { this.over = 'win'; this.phase = 'win'; this.phaseT = 0; for (let i = 0; i < this.np; i++) for (let k = 0; k < 3; k++) this.haul[i].push(this.loot(3, k === 0 ? 2 : 1, i)); this.ev('win', {}); return; }
+    if (this.wave >= this.lastWave) { this.over = 'win'; this.phase = 'win'; this.phaseT = 0; for (let i = 0; i < this.np; i++) for (let k = 0; k < this.diff.prizes; k++) this.haul[i].push(this.loot(2.5, k === 0 ? 2 : 1, i)); this.ev('win', {}); return; }
     this.wave++; this.phase = 'build'; this.phaseT = 0; this.ready = this.ready.map(() => false); this._forecast(); if (this.plan.tide !== this.tide) { this.ev('tide', { from: this.tide, to: this.plan.tide }); this.tide = this.plan.tide; } this._wrecks(); this.ev('build', {});
   }
   save() { this.snap = { wave: this.wave, lamp: this.lamp.hp, salvage: [...this.salvage], towers: this.towers.map((t) => ({ id: t.id, pi: t.pi, x: t.x, z: t.z, yaw: t.yaw, tier: t.tier, hp: t.hp, S: t.S })) }; }

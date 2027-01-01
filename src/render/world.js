@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { COMMON, LIGHTING } from './shaders.js';
 import { Batch, Pose } from './puppet.js';
-import { ENV } from './env.js';
+import { weather } from './env.js';
 import { SKYCOL, skyUniforms, bakeSky } from './sky.js';
 
 const TERRAIN_VS = /* glsl */`attribute vec4 aPos, aNor, aCol, aBone; uniform vec3 uCenter; uniform float uScale; varying vec3 vW, vN; varying vec4 vC, vS;
@@ -73,8 +73,8 @@ const GRASS_FS = /* glsl */`varying vec3 vC, vW, vN; varying float vY; void main
 
 const v3 = (a) => ({ value: new THREE.Vector3(...a) });
 export class World3D {
-  constructor(E, map, ground, models, terrainModel) {
-    this.E = E; this.map = map; this.g = ground; const U = E.U, env = this.env = ENV[map.id], sc = E.scene, ss = E.shadowScene; this.objs = []; this.batches = []; this.dyn = []; this.stat = []; this.water = map.tide.low; this.lamps = [];
+  constructor(E, map, ground, models, terrainModel, tier = 0) {
+    this.E = E; this.map = map; this.g = ground; this.tier = tier; const U = E.U, env = this.env = weather(map.id, tier), sc = E.scene, ss = E.shadowScene; this.objs = []; this.batches = []; this.dyn = []; this.stat = []; this.water = map.tide.low; this.lamps = [];
     U.uSunDir.value.set(...env.sun).normalize(); U.uSunCol.value.set(...env.sunCol); U.uSkyAmb.value.set(...env.sky); U.uGndAmb.value.set(...env.gnd); U.uFogCol.value.set(...env.fog); U.uFogSun.value.set(...env.fogSun); U.uFogP.value.set(...env.fogP); U.uLightK.value = env.lampK; U.uInk.value.set(...env.ink); U.uEnvK.value = env.env; U.uAir.value.set(...[0, 1, 2].map((i) => env.sky[i] * 1.05 + env.sunCol[i] * 0.42)); { const o = E.mOut.uniforms, m = E.mVol.uniforms, [ex, sa, co] = env.grade; o.lift.value.set(...env.lift); o.gain.value.set(...env.gain); o.tintS.value.set(...env.tintS); o.tintH.value.set(...env.tintH); o.expo.value = ex; o.sat_.value = sa; o.con.value = co; m.uVolC.value.set(...env.vol[0]); m.uVolP.value.set(env.vol[1], env.vol[2]); }
     const [x0, z0, x1, z1] = map.rect; E.setBounds(x0, z0, x1, z1, -3, 13);
     const add = (geo, vs, fs, uni, o = {}) => { const m = new THREE.ShaderMaterial({ uniforms: { ...U, ...uni }, vertexShader: COMMON + vs, fragmentShader: COMMON + LIGHTING + fs, ...o }); const me = new THREE.Mesh(geo, m); me.frustumCulled = false; sc.add(me); this.objs.push(me); return me; };
@@ -84,7 +84,7 @@ export class World3D {
     const sky = this.sky = skyUniforms(env); bakeSky(E, sky, env);
     add(new THREE.SphereGeometry(1, 24, 16), 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }', SKY_FS, sky, { side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth }).renderOrder = 5;
     { const n = ground.gw * ground.gh, d = new Uint16Array(n); for (let i = 0; i < n; i++) d[i] = THREE.DataUtils.toHalfFloat(ground.H[i]); const t = this.hTex = new THREE.DataTexture(d, ground.gw, ground.gh, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; this.hRect = new THREE.Vector4(x0, z0, 1 / (x1 - x0), 1 / (z1 - z0));
-      this.wmesh = add(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', WATER_FS, { ...sky, uWN: { value: E.tex.wn }, uHgt: { value: t }, uHRect: { value: this.hRect }, uDeep: v3(env.deep), uShal: v3(env.shal), uFoam: v3(env.foam), uRough: { value: env.storm ? 1.7 : env.snow ? 0.8 : 1 } }, { transparent: true, depthWrite: false }); this.wmesh.renderOrder = 10; }
+      this.wmesh = add(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', WATER_FS, { ...sky, uWN: { value: E.tex.wn }, uHgt: { value: t }, uHRect: { value: this.hRect }, uDeep: v3(env.deep), uShal: v3(env.shal), uFoam: v3(env.foam), uRough: { value: env.rough } }, { transparent: true, depthWrite: false }); this.wmesh.renderOrder = 10; }
     if (env.grass && E.q.grass > 0) this._grass(add, env, E.q.grass);
     // scenery, one batch per model
     const by = new Map(); for (const p of map.props) { if (!models[p.m]) { console.warn('no prop', p.m); continue; } const k = p.m + (p.float ? '~' : ''); if (!by.has(k)) by.set(k, []); by.get(k).push(p); }

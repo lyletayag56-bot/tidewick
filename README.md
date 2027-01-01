@@ -23,9 +23,12 @@ GitHub Pages serves the `gh-pages` branch, which holds only the contents of `sit
 ## Test
 
     node test/rules.mjs      # tide, splicing, lanes, abilities, all 32 contraptions, saves
-    npm test                 # bots play 32 full missions, every Keeper on every map; HARD=1 for the higher difficulties
+    npm test                 # bots play 36 missions: every Keeper on every map, teams of four, and the Long Night
+    node test/ladder.mjs     # bots at every difficulty level, in the gear a player would have by then
+    node test/career.mjs     # whole careers from a new save to Abyss VI
     node test/audio.mjs      # renders every sound offline and checks levels
     node test/e2e.mjs out    # plays the built page with real clicks and keys
+    node test/levels.mjs out # picking, winning and unlocking difficulty levels
     node test/devices.mjs out [pads|touch]  # controllers and touch
     node test/shots.mjs out [scenario]  # screenshots
 

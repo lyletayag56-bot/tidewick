@@ -109,6 +109,7 @@ ${MATLIB}
 #ifdef LEAF
 varying vec2 vUL; uniform sampler2D uLeaf; uniform float uA2C, uLeafN;
 #endif
+const vec3 MUTC[6] = vec3[6](vec3(1.1, 1.15, .8), vec3(.25, 1.6, 2.4), vec3(2.5, 1.0, .25), vec3(1.15, .45, 2.5), vec3(2.5, 1.8, .3), vec3(.3, 2.2, 1.05)); // rims for changed Murk, in the order of MUTES
 const float BAY[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);
 void main() {
   { float nd = length(cameraPosition - vW); if (nd < 2.1 && uNear > .5) { ivec2 q = ivec2(gl_FragCoord.xy) & 3; if ((nd - .75) / 1.35 * 16. < BAY[q.x + q.y * 4] + .5) discard; } }
@@ -133,7 +134,7 @@ void main() {
   vec3 c = lightSurf(s, vW, cameraPosition); c = mix(c, vC.rgb * 2.7, em); float fr = pow(1. - sat(dot(s.ng, normalize(cameraPosition - vW))), 2.);
   c = mix(c, c * 1.9 + vec3(.62, .50, .40), vFx.x * (.42 + .58 * fr)); // a hit flares, it doesn't bleach
   if (vFx.w > 0.) c += vec3(2.4, .8, .12) * vFx.w * (.18 + fr) * (.6 + .4 * vnoise(vO.xy * 8. - vec2(0., uTime * 5.))); else if (vFx.w < 0.) c += vec3(.2, 1.4, 1.3) * -vFx.w * fr * 1.4;
-  if (vTint.a > 0.) c += vec3(2.2, 1.35, .3) * fr * vTint.a * 1.1; if (vFx.z > .001) c += vec3(.3, 2.4, 2.1) * smoothstep(.1, 0., dn - vFx.z);
+  if (vTint.a > 1.5) c += MUTC[int(vTint.a - 1.5)] * (pow(fr, 1.7) * 1.05 + .012); else if (vTint.a > 0.) c += vec3(2.2, 1.35, .3) * fr * vTint.a * 1.1; if (vFx.z > .001) c += vec3(.3, 2.4, 2.1) * smoothstep(.1, 0., dn - vFx.z);
   gl_FragColor = vec4(fogged(c, vW, cameraPosition), cover);
   #endif
 }`;
