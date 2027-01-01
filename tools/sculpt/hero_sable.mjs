@@ -7,7 +7,7 @@ export default () => {
   const s = rig(new Sculpt('sable', { size: 1.9, detail: 1.05, e: 1.25, src: stamp(import.meta.url) }), { hip: 0.92, chest: 1.07, neck: 1.47, sh: [0.215, 1.385], el: [0.37, 1.14], hd: [0.47, 0.895, 0.06], th: [0.1, 0.9], kn: [0.115, 0.5] });
   s.bone('skirt', 'hips', [0, 0.98, -0.08]).bone('tail1', 'head', [0.14, 1.88, 0.02]).bone('tail2', 'tail1', [0.25, 2.03, -0.32]);
   const INK = '#3b2a55', DEEP = '#271a36', VIO = '#8f4dff', LIL = '#b98bff', SIL = '#cdd6f6', SKIN = '#8f5638', HAIR = '#2a2140', MET = { mat: 'metal', me: 0.58 }, CL = { mat: 'cloth', gl: 0.30 }, GLOW = { em: 1, cn: 0, edge: 0, noao: 1, nolod: 1 };
-  const lit = (a, b) => key((x, y, z) => mixc([0.36, 0.07, 1], [0.68, 0.34, 1], sm(a, b, noise3(x * 15, y * 15, z * 15))), a, b), vio = s.part('#a45cff', { ...GLOW, cf: lit(-0.4, 0.5), res: 0.0085 }), sv = s.part(SIL, { ...MET, gl: 0.88, nolod: 1, res: 0.0090 });
+  const lit = (a, b) => key((x, y, z) => mixc([0.36, 0.07, 1], [0.68, 0.34, 1], sm(a, b, noise3(x * 15, y * 15, z * 15))), a, b), vio = s.part('#a45cff', { ...GLOW, cf: lit(-0.4, 0.5), res: 0.0085 }), sv = s.part(SIL, { ...MET, gl: 0.88, nolod: 1, noao: 1, res: 0.0090 });
   // ---- shirt front, legs, tall boots ----
   s.part(VIO, { ...CL, bone: 'chest', k: 0.04, disp: lump(0.004, 12, 2) }).ell([0, 1.24, 0.014], [0.165, 0.23, 0.130]).ell([0, 1.02, 0.006], [0.148, 0.12, 0.122], { bone: 'hips' }); s.part('#efe9ff', { ...CL, bone: 'chest', k: 0.014, disp: lump(0.005, 20, 5) }).ell([0, 1.435, 0.060], [0.070, 0.045, 0.050]).tube([[0, 1.42, 0.10], [0.012, 1.34, 0.155], [-0.006, 1.255, 0.165]], 0.030, 0.050, { seg: 7 });
   for (let i = 0; i < 3; i++) sv.sph([0.010, 1.185 - i * 0.062, 0.142 - i * 0.004], 0.0155, { bone: 'chest' });
