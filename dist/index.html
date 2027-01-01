@@ -27139,7 +27139,7 @@ vec3 posAt(vec2 q) { float z = zAt(q); return vec3((q * 2. - 1.) * uP.xy * z, -z
     for (const k in b) o[k] = a[k] === void 0 || a[k] === null ? t > 0.5 ? b[k] : a[k] : mix(a[k], b[k], t);
     return o;
   };
-  var STORM = { sunCol: [0.74, 0.86, 0.92], sky: [0.21, 0.28, 0.34], gnd: [0.14, 0.15, 0.17], fog: [0.17, 0.22, 0.25], fogSun: [0.4, 0.47, 0.49], top: [0.05, 0.075, 0.1], mid: [0.12, 0.165, 0.2], hor: [0.36, 0.43, 0.45], cloud: [0.66, 0.76, 0.8], cloudD: [0.055, 0.075, 0.1], stars: 0, cover: 1.2, deep: [6e-3, 0.055, 0.08], shal: [0.06, 0.28, 0.3], foam: [0.85, 1, 1], lampK: 1.5, vol: [[0.36, 0.43, 0.45], 0.022, 7], grade: [1.14, 1.05, 0.32], tintS: [0.95, 1, 1.05], tintH: [1, 1.01, 0.99], lift: [0, 4e-3, 0.01], gain: [1, 1, 1], pud: 1 };
+  var STORM = { sunCol: [0.4, 0.6, 0.92], sky: [0.095, 0.13, 0.225], gnd: [0.078, 0.06, 0.115], fog: [0.045, 0.07, 0.12], fogSun: [0.16, 0.25, 0.38], top: [8e-3, 0.014, 0.036], mid: [0.03, 0.045, 0.092], hor: [0.14, 0.19, 0.29], cloud: [0.32, 0.43, 0.62], cloudD: [0.018, 0.026, 0.055], stars: 0, cover: 1.2, deep: [2e-3, 0.026, 0.052], shal: [0.03, 0.3, 0.38], foam: [0.65, 1.15, 1.35], lampK: 1.9, vol: [[0.24, 0.34, 0.5], 0.024, 7], grade: [1.24, 1.18, 0.36], tintS: [0.95, 0.99, 1.08], tintH: [1.03, 1.01, 0.97], lift: [1e-3, 3e-3, 0.012], gain: [1, 1, 1], pud: 1 };
   var DROWNED = { sunCol: [0.52, 1.1, 1.2], sky: [0.11, 0.23, 0.3], gnd: [0.07, 0.14, 0.17], fog: [0.03, 0.12, 0.15], fogSun: [0.13, 0.48, 0.48], top: [5e-3, 0.018, 0.038], mid: [0.014, 0.058, 0.09], hor: [0.05, 0.3, 0.31], cloud: [0.2, 0.52, 0.58], cloudD: [0.012, 0.035, 0.055], stars: 0.7, cover: 0.86, deep: [0, 0.035, 0.055], shal: [0.03, 0.46, 0.44], foam: [0.6, 1.55, 1.4], lampK: 1.55, vol: [[0.16, 0.62, 0.64], 0.026, 7], grade: [1.2, 1.12, 0.3], tintS: [0.94, 1.01, 1.06], tintH: [1, 1.02, 1], lift: [1e-3, 6e-3, 0.012], gain: [1, 1, 1.01], aurora: 1, pud: 1 };
   var EMBER = { ...DROWNED, sunCol: [1.35, 0.52, 0.66], sky: [0.28, 0.11, 0.21], gnd: [0.17, 0.07, 0.11], fog: [0.14, 0.035, 0.07], fogSun: [0.62, 0.15, 0.2], top: [0.032, 5e-3, 0.022], mid: [0.095, 0.016, 0.05], hor: [0.44, 0.09, 0.13], cloud: [0.74, 0.24, 0.32], cloudD: [0.05, 0.013, 0.035], deep: [0.04, 5e-3, 0.026], shal: [0.44, 0.07, 0.19], foam: [1.6, 0.7, 0.85], vol: [[0.7, 0.22, 0.28], 0.026, 7], tintS: [1.04, 0.97, 1.04], tintH: [1.02, 1, 0.99], lift: [8e-3, 1e-3, 6e-3] };
   var DUSK = { ...DROWNED, sunCol: [0.86, 0.66, 1.55], sky: [0.19, 0.14, 0.37], gnd: [0.11, 0.08, 0.2], fog: [0.075, 0.045, 0.17], fogSun: [0.34, 0.22, 0.66], top: [0.012, 8e-3, 0.042], mid: [0.042, 0.026, 0.115], hor: [0.2, 0.13, 0.44], cloud: [0.42, 0.33, 0.76], cloudD: [0.026, 0.018, 0.062], deep: [0.014, 0.01, 0.055], shal: [0.16, 0.12, 0.5], foam: [1, 0.85, 1.75], vol: [[0.38, 0.28, 0.76], 0.026, 7], tintS: [0.98, 0.97, 1.08], tintH: [1.01, 1, 1.02], lift: [4e-3, 1e-3, 0.012] };
@@ -35584,11 +35584,11 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
     U.uNear.value = 1;
     return out;
   }
-  var PAL = { quay: ["#e9cfa4", "#d7b0a0", "#9fb573", "#8d7296"], kelp: ["#ffe4c0", "#8fcb6d", "#8fcb6d", "#c98d78"], rime: ["#dcecfb", "#f4f9ff", "#f4f9ff", "#7d9ad0"], wrack: ["#b8ab94", "#86a276", "#86a276", "#5f6f7a"] };
+  var PAL = { quay: ["#b39a96", "#9188aa", "#4a8072", "#4b4466"], kelp: ["#8d9a80", "#3f9066", "#3f9066", "#45486c"], rime: ["#b9cdf0", "#dfeaff", "#dfeaff", "#566db0"], wrack: ["#8d8874", "#4f7c58", "#4f7c58", "#3b4858"], port: ["#b39a96", "#a08c92", "#4a8072", "#4b4466"] };
   var hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   function chart(G2, m) {
-    const g2 = new Ground(m, G2.rd), P = PAL[m.id].map(hx), draw = (c2, water, x0, z0, S2) => {
-      const n = c2.canvas.width, im = c2.createImageData(n, n), d = im.data, deep = [22, 66, 92], shal = [63, 190, 182];
+    const g2 = new Ground(m, G2.rd), P = (PAL[m.id] || PAL.quay).map(hx), draw = (c2, water, x0, z0, S2) => {
+      const n = c2.canvas.width, im = c2.createImageData(n, n), d = im.data, deep = [14, 32, 74], shal = [38, 150, 172];
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
         const x = x0 + (i + 0.5) / n * S2, z = z0 + (j + 0.5) / n * S2, h = g2.h(x, z), e = 1.1, sl = Math.hypot(g2.h(x + e, z) - h, g2.h(x, z + e) - h) / e, k = g2.kind(x, z);
         let q;
@@ -36705,7 +36705,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
       if (k !== "ready" && k !== "build") this.G.prof.tips[k] = 1;
     }
     tips(v, h, w, dt) {
-      if (v.p.dev.type === "bot") return;
+      if (v.p.dev.type === "bot" || w.home) return;
       v.did = v.did || {};
       const T = this.G.prof.tips;
       if (h.move > 3) {
@@ -37121,7 +37121,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
     }
     return { at: at2, c };
   });
-  var MAP = { quay: { k: 0, bpm: 196, pl: "pluck" }, kelp: { k: 5, bpm: 188, pl: "mallet" }, rime: { k: 2, bpm: 176, pl: "bell" }, wrack: { k: -2, bpm: 204, pl: "pluck" } };
+  var MAP = { quay: { k: 0, bpm: 196, pl: "pluck" }, kelp: { k: 5, bpm: 188, pl: "mallet" }, rime: { k: 2, bpm: 176, pl: "bell" }, wrack: { k: -2, bpm: 204, pl: "pluck" }, port: { k: 3, bpm: 172, pl: "mallet" } };
   var MIX = { title: { pad: 0.5, pl: 0.7, sq: 0.55, bass: 0.35, dr: 0, fid: 0, ch: 0 }, build: { pad: 0.55, pl: 0.75, sq: 0.35, bass: 0.35, dr: 0.12, fid: 0, ch: 0 }, fight: { pad: 0.2, pl: 0.5, sq: 0.6, bass: 0.9, dr: 0.95, fid: 0.55, ch: 0 }, boss: { pad: 0.25, pl: 0.35, sq: 0.45, bass: 1, dr: 1.15, fid: 0.75, ch: 0.9 }, win: { pad: 0.6, pl: 0.8, sq: 0.9, bass: 0.6, dr: 0.5, fid: 0.4, ch: 0 }, lose: { pad: 0.6, pl: 0.15, sq: 0, bass: 0.2, dr: 0, fid: 0, ch: 0.4 } };
   var Sound = class {
     constructor(set2) {
@@ -37512,6 +37512,67 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
           else this.boom(t, e.k === "mine" ? 1 : 0.75, o, e.k === "mine" ? 1.2 : 0.9);
           break;
         }
+        // rotations: a tick when something is primed, a punch with the element's own voice when it bursts, climbing with the chain
+        case "prime":
+          if (this.gate("prime", 50) || !(o = a(0.4))) break;
+          this.osc("sine", ({ iron: 620, flame: 740, storm: 880, wind: 990, powder: 700, spirit: 560, steam: 520, bloom: 830 }[e.elem] || 700) * v, t, 3e-3, 0.12, 0.3, o, { f2: 1500, ft: 0.08 });
+          this.noi("highpass", 5200, t, 1e-3, 0.03, 0.2, o);
+          break;
+        case "combo": {
+          if (this.gate("combo", 38) || !(o = a(1))) break;
+          const n = min9(14, e.n), up2 = 2 ** ((n - 1) * 1.6 / 12), big = n === 1 ? 1 : 0.62;
+          this.boom(t, 0.62 * big, o, 0.95 - 0.02 * n);
+          this.osc("sine", 150 * up2, t, 2e-3, 0.16, 0.7 * big, o, { f2: 46 * up2 });
+          this.noi("bandpass", 2400, t, 1e-3, 0.07, 0.55 * big, o, { f2: 700 });
+          const el2 = e.elem;
+          if (el2 === "iron") {
+            this.bell(392 * up2, t, 0.22, 0.8, o);
+            this.bell(587 * up2, t + 0.012, 0.12, 0.6, o);
+          } else if (el2 === "flame") this.noi("lowpass", 2600, t, 0.01, 0.42, 0.55, o, { f2: 320 });
+          else if (el2 === "storm") {
+            this.noi("highpass", 3e3, t, 1e-3, 0.22, 0.6, o);
+            this.osc("square", 110 * up2, t, 1e-3, 0.12, 0.25, o, { f2: 1400, ft: 0.04 });
+          } else if (el2 === "wind") this.noi("bandpass", 620, t, 0.02, 0.4, 0.75, o, { f2: 2600, q: 1.2 });
+          else if (el2 === "powder") {
+            this.noi("lowpass", 3200, t, 1e-3, 0.3, 0.85, o, { f2: 180 });
+            this.boom(t + 0.05, 0.4, o, 1.2);
+          } else if (el2 === "spirit") this.arp([62, 69, 74].map((q) => q + n), t, 0.03, "sine", 0.26, 0.7, o);
+          else if (el2 === "steam") this.noi("highpass", 2200, t, 5e-3, 0.5, 0.55, o, { f2: 6e3 });
+          else this.arp([67, 71, 74, 79].map((q) => q + n), t, 0.028, "triangle", 0.2, 0.4, o);
+          if (n > 1) this.osc("triangle", 440 * up2, t, 3e-3, 0.16, 0.24, o, { f2: 660 * up2, ft: 0.1 });
+          break;
+        }
+        case "streak":
+          this.arp([62, 69, 74, 78, 81, 86], t, 0.05, "triangle", 0.26, 0.7, this.fx);
+          this.boom(t, 0.45, this.fx, 1.2);
+          break;
+        case "overboard":
+          if (o = a(0.9)) {
+            this.noi("lowpass", 2600, t, 0.01, 0.8, 0.7, o, { f2: 300 });
+            this.osc("sine", 300, t, 4e-3, 0.3, 0.45, o, { f2: 60 });
+          }
+          break;
+        case "roarup":
+          if (o = a(1)) {
+            this.osc("sawtooth", 92, t, 0.05, 0.9, 0.42, o, { f2: 58, lp: 900 });
+            this.osc("sawtooth", 139, t, 0.05, 0.8, 0.24, o, { f2: 86, lp: 1200 });
+            this.noi("bandpass", 420, t, 0.04, 0.7, 0.5, o, { f2: 220, q: 0.8 });
+            this.bell(196, t + 0.02, 0.2, 1.4, o);
+          }
+          break;
+        case "ability":
+          if (o = a(e.ult ? 1 : 0.5)) {
+            this.noi("bandpass", 380, t, 0.02, e.ult ? 0.9 : 0.28, e.ult ? 0.7 : 0.4, o, { f2: 2600, q: 0.9 });
+            if (e.ult) {
+              this.boom(t + 0.08, 0.9, o, 1.5);
+              this.arp([50, 57, 62, 69, 74], t, 0.045, "sawtooth", 0.12, 1.1, o);
+              this.bell(147, t, 0.3, 2, o);
+            }
+          }
+          break;
+        case "glass":
+          this.arp([86, 91, 98, 103], t, 0.06, "sine", 0.2, 0.9, this.fx);
+          break;
         case "lance":
           o = this.at(e.a, cams, 0.8);
           if (o) {

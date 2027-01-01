@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { inflate, Reader } from './render/assets.js';
 import { Batch, Pose } from './render/puppet.js';
 import { Engine } from './render/engine.js';
-import { COMMON, LIGHTING } from './render/shaders.js'; import { ENV } from './render/env.js'; import { skyUniforms, bakeSky } from './render/sky.js';
+import { COMMON, LIGHTING } from './render/shaders.js'; import { VEIN } from './render/actors.js'; import { ENV } from './render/env.js'; import { skyUniforms, bakeSky } from './render/sky.js';
 window.show = async (names, opt = {}) => {
   const rd = new Reader(await inflate(window.ASSETS)), models = {}; for (const m of rd.man.models) if (!names || names.some((n) => m.name === n)) models[m.name] = rd.model(m);
   const list = names.map((n) => models[n]).filter(Boolean), cols = opt.cols || Math.ceil(Math.sqrt(list.length)), rows = Math.ceil(list.length / cols);
@@ -13,7 +13,7 @@ window.show = async (names, opt = {}) => {
   const gnd = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'varying vec3 w; void main() { w = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }', fragmentShader: COMMON + LIGHTING + 'varying vec3 w; void main() { Surf s = surf(vec3(.10,.105,.14), vec3(0.,1.,0.)); s.rough = .55; gl_FragColor = vec4(lightSurf(s, w, cameraPosition), 1.); }' })); gnd.frustumCulled = false; E.scene.add(gnd);
   const views = [], poses = [];
   list.forEach((m, i) => {
-    const b = new Batch(m, U, { cap: 2, outline: opt.outline ?? 0, ds: opt.ds }).addTo(E.scene, E.shadowScene), p = new Pose(m); const x = (i % cols) * 30 - 30, z = Math.floor(i / cols) * 30 - 30;
+    const b = new Batch(m, U, { cap: 2, outline: opt.outline ?? 0, ds: opt.ds, vein: VEIN[m.name], rim: VEIN[m.name] ? 0.8 : 0.55 }).addTo(E.scene, E.shadowScene), p = new Pose(m); const x = (i % cols) * 30 - 30, z = Math.floor(i / cols) * 30 - 30;
     if (opt.pose) new Function('p', 'm', opt.pose)(p, m); p.solve(x, 0, z, (opt.yaws ? opt.yaws[i % opt.yaws.length] : opt.yaw ?? 25) * Math.PI / 180, 1); b.begin(); b.push(p); b.end(); poses.push([m, p, x, z]);
   });
   // one Engine.render per cell to keep framing simple

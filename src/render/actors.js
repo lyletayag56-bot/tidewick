@@ -4,7 +4,7 @@ const { sin, cos, min, max, abs, hypot, PI } = Math, R = Math.random, rr = (a, b
 import { PCOL, EC, RC, lin } from './spells.js'; import { EMBLEM } from './fx.js';
 export { PCOL }; const mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 // the ink that shows through each kind of Murk
-const VEIN = { scuttlet: [2.2, 0.25, 0.62], inkjack: [1.25, 0.35, 2.5], gulper: [2.7, 0.8, 0.14], drifter: [2.1, 0.45, 1.6], bruiser: [2.7, 0.45, 0.14], hatchguard: [0.2, 1.6, 2.3], cantor: [2.4, 1.5, 0.3], lurefiend: [0.7, 2.3, 0.22], slick: [0.2, 1.0, 2.5], hullabaloo: [2.7, 0.42, 0.14], bellwether: [2.5, 1.4, 0.2], rime: [0.4, 1.5, 2.6], undertow: [1.7, 0.25, 2.3], tentacle: [1.7, 0.25, 2.3] };
+export const VEIN = { scuttlet: [2.2, 0.25, 0.62], inkjack: [1.25, 0.35, 2.5], gulper: [2.7, 0.8, 0.14], drifter: [2.1, 0.45, 1.6], bruiser: [2.7, 0.45, 0.14], hatchguard: [0.2, 1.6, 2.3], cantor: [2.4, 1.5, 0.3], lurefiend: [0.7, 2.3, 0.22], slick: [0.2, 1.0, 2.5], hullabaloo: [2.7, 0.42, 0.14], bellwether: [2.5, 1.4, 0.2], rime: [0.4, 1.5, 2.6], undertow: [1.7, 0.25, 2.3], tentacle: [1.7, 0.25, 2.3] };
 const WEAPON = /swing|jab|upper|slam|leap|charge|spin|throw/;
 export class Actors {
   constructor(E, models, fx) { this.E = E; this.models = models; this.fx = fx; this.b = {}; this.pose = {}; this.st = new WeakMap(); this.dead = []; this.pets = []; this.grow = []; this.t = 0; this.heroPose = []; this.shake = [0, 0, 0, 0]; this.cam = []; }
