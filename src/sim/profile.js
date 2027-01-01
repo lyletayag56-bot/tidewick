@@ -47,6 +47,8 @@ export function setGlass(p, tid, slot, id) { const was = id && usedBy(p, id); if
 const DULL = { wall: ['swift', 'twin', 'giant', 'dawn', 'long', 'hungry', 'choir'], aura: ['swift', 'twin', 'giant', 'dawn', 'hungry', 'splinter', 'primer', 'breaker', 'cold', 'lucky', 'cruel', 'leech'], beam: ['twin', 'giant'], trap: ['stout', 'leech'], crew: ['twin', 'giant', 'long'], kite: ['twin', 'giant'] };
 export const suits = (tid, k) => !(DULL[TOWERS[tid].kind] || []).includes(k);
 export function autoFit(p, tid) { const h = TOWERS[tid].hero, n = socketsOf(p, h), mine = new Set(p.fit[tid] || []), L = p.glass.filter((g) => suits(tid, g.k) && (mine.has(g.id) || !usedBy(p, g.id))).sort((a, b) => glassPower(b) - glassPower(a)), got = [], kinds = new Set(); for (const g of L) { if (got.length >= n) break; if (kinds.has(g.k)) continue; kinds.add(g.k); got.push(g.id); } const old = (p.fit[tid] || []).join(); p.fit[tid] = [0, 1, 2].map((i) => got[i] ?? null); return p.fit[tid].join() !== old; }
+// the first empty socket a new piece is any good in: this Keeper's contraptions, then everyone else's
+export function homeFor(p, g, h) { for (const k of [h, ...HERO_IDS.filter((q) => q !== h)]) { const n = socketsOf(p, k); for (const t of HEROES[k].towers) { const F = fitted(p, t); if (!suits(t, g.k) || F.some((q) => q && q.k === g.k)) continue; for (let i = 0; i < n; i++) if (!F[i]) return { id: t, slot: i }; } } return null; }
 const kit = (p, h) => { let n = 0; for (const it of Object.values(p.heroes[h].gear)) if (it) for (const q in it.st) n += statOf(it, q); return n; };
 export const LEND = 0.7; // a Keeper in weaker gear counts as wearing this share of the best-dressed Keeper's
 export function heroStats(p, h) {

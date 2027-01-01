@@ -31219,6 +31219,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
     glassText: () => glassText,
     grind: () => grind,
     heroStats: () => heroStats,
+    homeFor: () => homeFor,
     load: () => load,
     lootRange: () => lootRange,
     maxUp: () => maxUp,
@@ -31341,6 +31342,17 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
     const old = (p.fit[tid] || []).join();
     p.fit[tid] = [0, 1, 2].map((i) => got[i] ?? null);
     return p.fit[tid].join() !== old;
+  }
+  function homeFor(p, g2, h) {
+    for (const k of [h, ...HERO_IDS.filter((q) => q !== h)]) {
+      const n = socketsOf(p, k);
+      for (const t of HEROES[k].towers) {
+        const F = fitted(p, t);
+        if (!suits(t, g2.k) || F.some((q) => q && q.k === g2.k)) continue;
+        for (let i = 0; i < n; i++) if (!F[i]) return { id: t, slot: i };
+      }
+    }
+    return null;
   }
   var kit = (p, h) => {
     let n = 0;
@@ -34818,10 +34830,8 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
       });
       this.ev("offer", {});
     }
-    gift(h, k) {
-      if (!this.gifts || h.gaveW === this.wave || !this.gifts.some((g3) => g3.k === k)) return false;
-      h.gaveW = this.wave;
-      h.gifts.push(k);
+    // gear, glass or a gift changed: the Keeper and everything they built feel it at once
+    restat(h) {
       const f = h.hp / h.S.hp;
       h.S = h.stats(h.id);
       h.hp = h.S.hp * f;
@@ -34830,6 +34840,12 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
         t.S = S[t.d.hero] = S[t.d.hero] || h.stats(t.d.hero);
         scale(this, t);
       }
+    }
+    gift(h, k) {
+      if (!this.gifts || h.gaveW === this.wave || !this.gifts.some((g3) => g3.k === k)) return false;
+      h.gaveW = this.wave;
+      h.gifts.push(k);
+      this.restat(h);
       GIFTS[k].now?.(this, h);
       const g2 = this.gifts.find((q) => q.k === k);
       this.ev("gift", { pi: h.pi, k, x: g2.x, y: g2.y + 1.2, z: g2.z });
@@ -36217,7 +36233,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
     }
     p_settings() {
       const s = this.G.prof.set, r = (k, l, a, b, st) => `<label for="s-${k}">${l}<input type="range" id="s-${k}" data-s="${k}" min="${a}" max="${b}" step="${st}" value="${s[k]}"></label>`, c = (k, l) => `<label for="s-${k}">${l}<input type="checkbox" id="s-${k}" data-s="${k}" ${s[k] ? "checked" : ""}></label>`, o = (k, l, O) => `<label for="s-${k}">${l}<select id="s-${k}" data-s="${k}">${O.map(([v, t]) => `<option value="${v}" ${s[k] === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
-      return `<h2>Settings</h2><div class="set" style="margin-top:12px">${r("music", "Music", 0, 1, 0.05)}${r("sfx", "Sound effects", 0, 1, 0.05)}${r("sens", "Look speed", 0.3, 2.5, 0.05)}${c("invert", "Invert look up and down")}${r("shake", "Screen shake", 0, 1, 0.1)}${c("numbers", "Show damage numbers")}${c("auto", "Wear better gear as you find it")}${o("split", "Two-player split", [["auto", "Automatic"], ["side", "Side by side"], ["stack", "Top and bottom"]])}${o("quality", "Picture quality", [["auto", "Automatic"], ["low", "Low, fastest"], ["mid", "Medium"], ["high", "High"]])}</div>${this.keysHtml()}<h3>Your save</h3><p>Progress is kept in this browser. Copy the code to move it to another device.</p><div class="row2" style="margin-top:8px"><button data-a="copysave">Copy save code</button><input type="text" id="save-code" placeholder="Paste a save code here" style="flex:1 1 200px;width:auto"><button data-a="loadsave">Load it</button></div><p id="save-msg" role="status" style="min-height:1.4em;font-weight:700"></p>${this.G.dl ? '<h3>Play offline</h3><p>One file, about 11 MB. Open it in any modern browser. Bring your save code with you.</p><div class="row2" style="margin-top:8px"><button class="sun" data-a="offline">Download the game</button></div>' : ""}<h3>Credits</h3><p>Tidewick is an original game. Its characters, maps, music and sound are all made in code. Drawn with three.js (MIT licence). Lettering: Sansita by Omnibus-Type and Alegreya Sans by Juan Pablo del Peral (SIL Open Font License).</p>`;
+      return `<h2>Settings</h2><div class="set" style="margin-top:12px">${r("music", "Music", 0, 1, 0.05)}${r("sfx", "Sound effects", 0, 1, 0.05)}${r("sens", "Look speed", 0.3, 2.5, 0.05)}${c("invert", "Invert look up and down")}${r("shake", "Screen shake", 0, 1, 0.1)}${c("numbers", "Show damage numbers")}${c("auto", "Wear better gear and fill empty sockets as you find things")}${o("split", "Two-player split", [["auto", "Automatic"], ["side", "Side by side"], ["stack", "Top and bottom"]])}${o("quality", "Picture quality", [["auto", "Automatic"], ["low", "Low, fastest"], ["mid", "Medium"], ["high", "High"]])}</div>${this.keysHtml()}<h3>Your save</h3><p>Progress is kept in this browser. Copy the code to move it to another device.</p><div class="row2" style="margin-top:8px"><button data-a="copysave">Copy save code</button><input type="text" id="save-code" placeholder="Paste a save code here" style="flex:1 1 200px;width:auto"><button data-a="loadsave">Load it</button></div><p id="save-msg" role="status" style="min-height:1.4em;font-weight:700"></p>${this.G.dl ? '<h3>Play offline</h3><p>One file, about 11 MB. Open it in any modern browser. Bring your save code with you.</p><div class="row2" style="margin-top:8px"><button class="sun" data-a="offline">Download the game</button></div>' : ""}<h3>Credits</h3><p>Tidewick is an original game. Its characters, maps, music and sound are all made in code. Drawn with three.js (MIT licence). Lettering: Sansita by Omnibus-Type and Alegreya Sans by Juan Pablo del Peral (SIL Open Font License).</p>`;
     }
     keysHtml() {
       return `<div class="keys" style="margin-top:14px">${[["kbm", "Keyboard and mouse"], ["kb2", "Second player, same keyboard"], ["pad", "Controller"]].map(([k, t]) => `<div><h3>${t}</h3><table>${HELP[k].map(([a, b]) => `<tr><td>${a}</td><td><kbd>${b}</kbd></td></tr>`).join("")}</table></div>`).join("")}</div>${this.G.in.padErr ? `<p style="margin-top:8px"><b>Controllers are blocked on this page.</b> ${this.G.dl ? "Download the game below and open the file in your browser to use them." : "Open the game in its own browser tab to use them."}</p>` : ""}`;
@@ -36909,9 +36925,25 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
           this.banner("Wreck salvaged", "", 1.2);
           this.done("tide");
           break;
-        case "glass":
-          this.note(e.pi, `${GLASS[e.item.k].name}: ${glassText(e.item)}`, GLASS[e.item.k].col, 4200);
+        case "glass": {
+          const p = G2.prof, g2 = e.item, h = w.heroes[e.pi];
+          let where = "";
+          if (p.set.auto && G2.players[e.pi].dev.type !== "bot") {
+            const t = homeFor(p, g2, h.id);
+            if (t) {
+              const H = w.haul[e.pi];
+              H.splice(H.indexOf(g2), 1);
+              p.glass.push(g2);
+              setGlass(p, t.id, t.slot, g2.id);
+              g2.nu = 0;
+              (w.fitted = w.fitted || []).push(g2);
+              w.restat(h);
+              where = `. Fitted to your ${TOWERS[t.id].name}`;
+            }
+          }
+          this.note(e.pi, `${GLASS[g2.k].name}: ${glassText(g2)}${where}`, GLASS[g2.k].col, 4200);
           break;
+        }
         case "item": {
           const h = w.heroes[e.pi], p = G2.prof, it = e.item;
           let worn = "";
@@ -36923,13 +36955,7 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
             H.splice(H.indexOf(it), 1);
             (w.worn = w.worn || []).push(it);
             if (old) H.push(old);
-            const f = h.hp / h.S.hp;
-            h.S = h.stats(h.id);
-            h.hp = h.S.hp * f;
-            for (const t of w.towers) if (t.pi === h.pi && t.d.hero === h.id) {
-              t.S = h.S;
-              scale(w, t);
-            }
+            w.restat(h);
             worn = ", now wearing it";
           }
           this.note(e.pi, `${it.name}${worn}`, RARITY[it.q].col);
@@ -38651,6 +38677,10 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
       const a = p.heroes[h.id].lvl;
       gainXp(p, h.id, Math.round(w.xp[i]));
       out.lv.push({ id: h.id, a, b: p.heroes[h.id].lvl });
+      if (i === 0 && w.fitted) {
+        out.glass = (out.glass || []).concat(w.fitted);
+        w.fitted = null;
+      }
       for (const it of w.haul[i]) {
         if (it.slot === "glass") {
           p.glass.push(it);

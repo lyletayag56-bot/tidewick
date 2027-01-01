@@ -97,8 +97,10 @@ export class World {
     if (this.home || (this.mode === 'night' && this.wave % 2)) return; const L = Object.keys(GIFTS).filter((k) => this.heroes.some((h) => h.gifts.filter((g) => g === k).length < 3) && (k !== 'wick' || this.lamp.hp < this.lampMax * 0.8)), pick = []; while (pick.length < 3 && L.length) pick.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]);
     const s = this.map.start[0], a0 = Math.atan2(s[0] - this.lamp.x, s[1] - this.lamp.z), R = this.lamp.r + 2.6; this.gifts = pick.map((k, i) => { let x = 0, z = 0; for (let n = 0; n < 12; n++) { const a = a0 + (i - 1) * 0.72 + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.35, r = R + (n > 7 ? 1.2 : 0); x = this.lamp.x + Math.sin(a) * r; z = this.lamp.z + Math.cos(a) * r; if (!this.blocked(x, z, 0.5, this.g.at(x, z)) && !this.towers.some((t) => hyp(t.x - x, t.z - z) < 1.3)) break; } return { k, x, z, y: this.g.at(x, z), t: 0 }; }); this.ev('offer', {});
   }
+  // gear, glass or a gift changed: the Keeper and everything they built feel it at once
+  restat(h) { const f = h.hp / h.S.hp; h.S = h.stats(h.id); h.hp = h.S.hp * f; const S = { [h.id]: h.S }; for (const t of this.towers) if (t.pi === h.pi) { t.S = S[t.d.hero] = S[t.d.hero] || h.stats(t.d.hero); T.scale(this, t); } }
   gift(h, k) {
-    if (!this.gifts || h.gaveW === this.wave || !this.gifts.some((g) => g.k === k)) return false; h.gaveW = this.wave; h.gifts.push(k); const f = h.hp / h.S.hp; h.S = h.stats(h.id); h.hp = h.S.hp * f; const S = { [h.id]: h.S }; for (const t of this.towers) if (t.pi === h.pi) { t.S = S[t.d.hero] = S[t.d.hero] || h.stats(t.d.hero); T.scale(this, t); } GIFTS[k].now?.(this, h); const g = this.gifts.find((q) => q.k === k); this.ev('gift', { pi: h.pi, k, x: g.x, y: g.y + 1.2, z: g.z }); if (this.heroes.every((o) => o.gaveW === this.wave)) this.gifts = null; return true;
+    if (!this.gifts || h.gaveW === this.wave || !this.gifts.some((g) => g.k === k)) return false; h.gaveW = this.wave; h.gifts.push(k); this.restat(h); GIFTS[k].now?.(this, h); const g = this.gifts.find((q) => q.k === k); this.ev('gift', { pi: h.pi, k, x: g.x, y: g.y + 1.2, z: g.z }); if (this.heroes.every((o) => o.gaveW === this.wave)) this.gifts = null; return true;
   }
   // ---- phases ----
   start() { // the bell: build phase ends
