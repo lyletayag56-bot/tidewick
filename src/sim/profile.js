@@ -36,7 +36,7 @@ export const statOf = (i, k) => Math.round((i.st[k] || 0) * (1 + i.up * 0.12));
 
 // ---- sea-glass ----
 export function rollGlass({ tier = 0, luck = 0, atLeast = 0 }) { const lo = Math.min(5, Math.max(floorOf(tier), atLeast)), k = luckK(luck), w = DIFFS[tier].odds.map((v, i) => i < lo ? 0 : (v || (i === lo ? 1 : 0)) * k ** i); let t = Math.random() * w.reduce((a, b) => a + b, 0), q = lo; while (q < 6 && t > w[q]) t -= w[q++]; while (!w[q] && q > lo) q--; const kind = pick(Object.keys(GLASS)), G = GLASS[kind], v = Math.min(G.cap, G.base * (1 + 0.35 * q) * (1 + 0.18 * tier) * (0.88 + Math.random() * 0.24)); return { id: uid++, slot: 'glass', k: kind, q, t: tier, v: +v.toPrecision(3), name: G.name, nu: 1 }; }
-export const glassText = (g) => { const p = g.v * 100; return GLASS[g.k].desc.replace('#', (p < 10 ? p.toFixed(1).replace(/\.0$/, '') : Math.round(p)) + '%'); };
+export const glassText = (g, tid) => { const p = g.v * 100, T = TOWERS[tid]; return (T && !T.dmg ? GLASS[g.k].desc.replace('damage', 'strength') : GLASS[g.k].desc).replace('#', (p < 10 ? p.toFixed(1).replace(/\.0$/, '') : Math.round(p)) + '%'); };
 export const glassPower = (g) => Math.round(g.v / GLASS[g.k].base * 10); // one scale for comparing any two pieces
 export const grind = (g) => Math.round((8 + glassPower(g) * 1.2) * (1 + g.q * 0.3) * (1 + g.t * 0.5));
 export const socketsOf = (p, h) => SOCKETS.filter((l) => p.heroes[h].lvl >= l).length;
@@ -44,8 +44,8 @@ export const fitted = (p, tid) => (p.fit[tid] || []).map((id) => p.glass.find((g
 export const usedBy = (p, id) => Object.keys(p.fit).find((t) => p.fit[t].includes(id)) || null;
 export function setGlass(p, tid, slot, id) { const was = id && usedBy(p, id); if (was) p.fit[was] = p.fit[was].map((q) => q === id ? null : q); const a = p.fit[tid] = p.fit[tid] || [null, null, null]; a[slot] = id; }
 // the best three different kinds for a contraption; kinds that do nothing for it are passed over
-const DULL = { wall: ['swift', 'twin', 'giant', 'dawn', 'long'], aura: ['swift', 'twin', 'giant', 'dawn', 'keen', 'hungry', 'splinter', 'primer', 'breaker', 'choir', 'cold', 'lucky', 'cruel', 'leech'], beam: ['twin', 'giant'], spin: ['twin'], trap: ['stout', 'leech'], crew: ['twin', 'giant', 'long'], hold: ['twin'], grab: ['twin'] };
-export const suits = (tid, k) => !(DULL[TOWERS[tid].kind] || []).includes(k) || (k === 'keen' && ['bubble', 'soul'].includes(tid));
+const DULL = { wall: ['swift', 'twin', 'giant', 'dawn', 'long', 'hungry', 'choir'], aura: ['swift', 'twin', 'giant', 'dawn', 'hungry', 'splinter', 'primer', 'breaker', 'cold', 'lucky', 'cruel', 'leech'], beam: ['twin', 'giant'], trap: ['stout', 'leech'], crew: ['twin', 'giant', 'long'], kite: ['twin', 'giant'] };
+export const suits = (tid, k) => !(DULL[TOWERS[tid].kind] || []).includes(k);
 export function autoFit(p, tid) { const h = TOWERS[tid].hero, n = socketsOf(p, h), mine = new Set(p.fit[tid] || []), L = p.glass.filter((g) => suits(tid, g.k) && (mine.has(g.id) || !usedBy(p, g.id))).sort((a, b) => glassPower(b) - glassPower(a)), got = [], kinds = new Set(); for (const g of L) { if (got.length >= n) break; if (kinds.has(g.k)) continue; kinds.add(g.k); got.push(g.id); } const old = (p.fit[tid] || []).join(); p.fit[tid] = [0, 1, 2].map((i) => got[i] ?? null); return p.fit[tid].join() !== old; }
 const kit = (p, h) => { let n = 0; for (const it of Object.values(p.heroes[h].gear)) if (it) for (const q in it.st) n += statOf(it, q); return n; };
 export const LEND = 0.7; // a Keeper in weaker gear counts as wearing this share of the best-dressed Keeper's
