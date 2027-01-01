@@ -38196,9 +38196,9 @@ void main() { float c = cos(iP.w), s = sin(iP.w); mat2 R = mat2(c, s, -s, c); ve
     });
     const q0 = I[0];
     if (q0 && (q0.mx || q0.mz || q0.atk)) G.used = 1;
-    for (const p of G.in.pads) if (p && (p.b[0] && !p.was[0] || p.b[9] && !p.was[9]) && !G.players.some((q) => q.dev.type === "pad" && q.dev.i === p.i) && (G.players.length < 4 || !G.used)) {
+    for (const p of G.in.pads) if (p && (p.b[0] && !p.was[0] || p.b[9] && !p.was[9]) && !G.players.some((q) => q.dev.type === "pad" && q.dev.i === p.i) && G.players.length < 4) {
       const dev = { type: "pad", i: p.i };
-      if (!G.used && G.players.length === 1) {
+      if (!G.used && G.players.length === 1 && G.players[0].dev.type === "kbm") {
         G.ui.party[0].dev = dev;
         G.used = 1;
       } else G.ui.party.push({ hero: G.ui.spareHero(), dev });
