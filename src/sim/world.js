@@ -1,6 +1,6 @@
 // Mission state and rules. No DOM, no three.js: the same code runs headless in tests.
 import { HEROES, TOWERS, TIER, ENEMIES, MISSIONS, PORT, MAP_IDS, DIFFS, MUTES, ELEM } from './data.js';
-import { rollItem } from './profile.js';
+import { rollItem, rollGlass } from './profile.js';
 import * as H from './heroes.js'; import * as T from './towers.js'; import * as E from './enemies.js'; import * as A from './allies.js';
 export const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a = 1, b = 0) => b + Math.random() * (a - b), wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; };
 export const GRAV = 22;
@@ -60,7 +60,7 @@ export class World {
   pushTowers(o, r, wallsOnly) { let hit = null; for (const t of this.towers) { if (t.d.kind === 'trap' || (wallsOnly && t.d.kind !== 'wall') || o.y > t.y + 1.5) continue; const dx = o.x - t.x, dz = o.z - t.z; if (Math.abs(dx) > 3 || Math.abs(dz) > 3) continue; if (t.d.w) { const c = Math.cos(t.yaw), s = Math.sin(t.yaw), a = dx * c - dz * s, b = dx * s + dz * c, qa = clamp(a, -t.d.w + 0.35, t.d.w - 0.35); const ex = a - qa, d = hyp(ex, b) || 1e-3, m = 0.4 + r - d; if (m > 0) { const nx = ex / d, nz = b / d; o.x += (nx * c + nz * s) * m; o.z += (-nx * s + nz * c) * m; hit = t; } } else { const d = hyp(dx, dz) || 1e-3, m = t.d.r * 0.85 + r - d; if (m > 0) { o.x += dx / d * m; o.z += dz / d * m; hit = t; } } } return hit; }
   // ---- damage ----
   hurt(e, dmg, s = {}) { // s: { pi, tower, elem, crit, knock, dx, dz, up, wet, burn, stun, slow, quiet, from:[x,z], prime: seconds, det: 1 = finisher, gain: nerve, ab: 1 = ability }
-    if (e.dead || e.hide) return 0; const S = s.S; let crit = false; if (s.wet) e.wet = Math.max(e.wet, s.wet); if (S && s.pi !== undefined && !s.quiet && Math.random() < S.crit + (s.critP || 0)) { crit = true; dmg *= 1.75 + (S.critD || 0); }
+    if (e.dead || e.hide) return 0; const S = s.S; let crit = false; if (s.wet) e.wet = Math.max(e.wet, s.wet); if (S && s.pi !== undefined && !s.quiet && Math.random() < S.crit + (s.critP || 0)) { crit = true; dmg *= 1.75 + (S.critD || 0) + (s.critD || 0); }
     if (S?.perks.bell && this.phase === 'wave' && this.phaseT < 15) dmg *= 1.3; if (s.elem === 'storm' && e.wet > 0) dmg *= 1.5; if (e.d.boss && s.stun) s.stun *= 0.25; if (e.vuln > 0) dmg *= 1.6; if (e.mark > 0) dmg *= 1.2; if (e.hex > 0) dmg *= 1.15;
     if (e.d.shield && !s.pierceShield && s.from && !e.stun && e.air <= 0) { const a = Math.abs(wrap(Math.atan2(s.from[0] - e.x, s.from[1] - e.z) - e.yaw)); if (a < 1.1) { dmg *= 1 - e.d.shield; this.ev('block', { x: e.x + Math.sin(e.yaw) * 0.8, y: e.y + 1, z: e.z + Math.cos(e.yaw) * 0.8 }); if (s.knock) s = { ...s, knock: s.knock * 0.3, stun: 0 }; } }
     if (e.mute === 'warded') { dmg *= s.tower ? 0.3 : 1.3; if (s.tower && !s.quiet && Math.random() < 0.25) this.ev('block', { x: e.x, y: e.y + e.d.h * 0.6, z: e.z, k: 'ward' }); } if (e.armor) dmg *= 1 - e.armor; if (e.sh > 0) { const a = Math.min(e.sh, dmg); e.sh -= a; dmg -= a * 0.8; }
@@ -70,7 +70,7 @@ export class World {
     if (s.knock && !e.d.still) { const m = s.knock * (e.d.boss ? 0.04 : e.d.big ? 0.25 : 1); let dx = s.dx, dz = s.dz; if (dx === undefined) { dx = e.x - (s.from?.[0] ?? e.x); dz = e.z - (s.from?.[1] ?? e.z); } const l = hyp(dx, dz) || 1; e.kx += dx / l * m; e.kz += dz / l * m; } if (s.up && !e.d.boss && !e.d.fly && !e.d.still) { e.vy = Math.max(e.vy, s.up * (e.d.big ? 0.35 : 1)); e.air = Math.max(e.air, 0.05); }
     // spliced and perk extras
     if (!s.echo && S && !s.quiet) { if (S.perks.ember && !s.tower && Math.random() < 0.12 && e.wet <= 0) { e.burn = 4; e.burnD = Math.max(e.burnD, 8 * S.dmg); e.burnBy = s; } if ((S.perks.eelskin && !s.tower && Math.random() < 0.1) || s.arc) this.arc(e, dmg * (s.arc || 0.5), { ...s, arc: 0, echo: 1, elem: 'storm', knock: 0, up: 0 }, 1, 5.5); if (s.frag) { let n = 0; this.near(e.x, e.z, 2.3, (q) => { if (q !== e && n < 5) { n++; this.hurt(q, dmg * s.frag, { ...s, frag: 0, arc: 0, echo: 1, quiet: 1, knock: 0, up: 0 }); } }); if (n) this.ev('spark', { x: e.x, y: e.y + e.d.h * 0.5, z: e.z, r: 2 }); } }
-    if (s.hs) e.hs = Math.max(e.hs || 0, s.hs); if (s.pi !== undefined && !s.tower) { if (s.det && e.prime > 0) this.burst(e, s); else if (s.prime) { if (!(e.prime > 0)) this.ev('prime', { x: e.x, y: e.y + e.d.h * e.k, z: e.z, elem: s.pe || this.heroes[s.pi].d.elem }); e.prime = Math.max(e.prime || 0, s.prime); e.primeE = s.pe || this.heroes[s.pi].d.elem; } }
+    if (s.hs) e.hs = Math.max(e.hs || 0, s.hs); if (s.pi !== undefined && (!s.tower || s.gl)) { if (s.det && e.prime > 0) this.burst(e, s); else if (s.prime) { if (!(e.prime > 0)) this.ev('prime', { x: e.x, y: e.y + e.d.h * e.k, z: e.z, elem: s.pe || this.heroes[s.pi].d.elem }); e.prime = Math.max(e.prime || 0, s.prime); e.primeE = s.pe || this.heroes[s.pi].d.elem; } }
     if (e.kind === 'dummy') { e.hp = e.max; e.sh = 0; } else if (e.hp <= 0 && !e.dead) E.kill(this, e, s); return dmg;
   }
   // a finisher on a primed enemy: a named blast, and every primed neighbour goes off in turn
@@ -91,12 +91,13 @@ export class World {
   drop(x, y, z, item, pi) { this.picks.push({ id: this.nid++, k: 'float', x, y: y + 0.6, z, vx: rnd(2, -2), vz: rnd(2, -2), vy: 6, item, t: 0, pi }); }
   // what the sea gives up: strength comes from the difficulty level, a little from the map, the wave and luck
   loot(bonus = 0, min = 0, pi = 0) { const h = this.heroes[pi]; return rollItem({ tier: this.tier, map: MAP_IDS.indexOf(this.map.id), wave: this.wave, bonus, min, luck: h.S.luck, hero: Math.random() < 0.6 ? h.id : null }); }
+  glass(pi, atLeast = 0) { const g = rollGlass({ tier: this.tier, luck: this.heroes[pi].S.luck, atLeast: Math.min(5, atLeast + (this.diff.odds.findIndex((v) => v > 0))) }); this.haul[pi].push(g); this.ev('glass', { pi, item: g }); }
   // ---- phases ----
   start() { // the bell: build phase ends
     this.phase = 'wave'; this.phaseT = 0; this.save(); const [tide, mix] = this.waveDef(this.wave); this.queue = E.schedule(this, mix, this.plan.lanes); this.total = this.queue.length; this.dead = 0; for (const h of this.heroes) { h.ghost = null; h.wick = 1; h.streak = 0; } this.ev('wave', { n: this.wave + 1, boss: this.plan.boss });
   }
   endWave() {
-    this.ev('clear', { n: this.wave + 1 }); this.cnt('waves'); for (let i = 0; i < this.np; i++) { this.gain(i, 60 + this.wave * 14); this.xp[i] += Math.round((30 + this.wave * 12) * this.diff.xp * this.mk); } for (const h of this.heroes) { if (h.down) H.revive(this, h); h.hp = h.S.hp; h.nerve = 100; }
+    this.ev('clear', { n: this.wave + 1 }); this.cnt('waves'); for (let i = 0; i < this.np; i++) if (this.wave % 2 === 1 || Math.random() < 0.3) this.glass(i); for (const t of this.towers) t.kw = 0; for (let i = 0; i < this.np; i++) { this.gain(i, 60 + this.wave * 14); this.xp[i] += Math.round((30 + this.wave * 12) * this.diff.xp * this.mk); } for (const h of this.heroes) { if (h.down) H.revive(this, h); h.hp = h.S.hp; h.nerve = 100; }
     for (const t of this.towers) t.hp = Math.min(t.max, t.hp + t.max * 0.25); this.lamp.hp = Math.min(this.lampMax, this.lamp.hp + this.lampMax * 0.06); this.zones = this.zones.filter((z) => z.keep); this.shots = []; this.allies = this.allies.filter((a) => a.home);
     if (this.wave >= this.lastWave) { this.over = 'win'; this.phase = 'win'; this.phaseT = 0; for (let i = 0; i < this.np; i++) for (let k = 0; k < this.diff.prizes; k++) this.haul[i].push(this.loot(2.5, k === 0 ? 2 : 1, i)); this.ev('win', {}); return; }
     this.wave++; this.phase = 'build'; this.phaseT = 0; this.ready = this.ready.map(() => false); this._forecast(); if (this.plan.tide !== this.tide) { this.ev('tide', { from: this.tide, to: this.plan.tide }); this.tide = this.plan.tide; } this._wrecks(); this.ev('build', {});

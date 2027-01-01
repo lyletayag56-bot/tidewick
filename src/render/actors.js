@@ -14,6 +14,7 @@ export class Actors {
   put(name, p, x, y, z) { let d = 1e9, vis = !x; if (x !== undefined) for (const v of this.views) { const dx = x - v.pos[0], dy = y - v.pos[1], dz = z - v.pos[2], q = hypot(dx, dy, dz); if (q < 7 || (dx * v.f[0] + dy * v.f[1] + dz * v.f[2]) / q > v.cos) { vis = true; if (q < d) d = q; } } else d = 0; if (!vis) return 1e9; const far = d > (this.models[name].x?.lod || 17) * (this.E.q.lod || 1) * (this.E.crowd || 1) * max(1, (this.models[name].bb[4] - this.models[name].bb[1]) * 0.6); this.batch(name, far ? 1 : 0).push(p); return d; }
   clear() { this.dead.length = 0; this.grow.length = 0; this.pets.length = 0; this.st = new WeakMap(); for (const k in this.b) { this.b[k].begin(); this.b[k].end(); } }
   drawHero(h, dt, o = {}) { const p = this.P(h.id, h.pi + 1), st = this.S(h); A.hero(p, h, st, this.t, dt, o); this.batch(h.id).push(p); this.heroPose[h.pi] = p; return p; }
+  drawCast(c, dt) { const p = this.P(c.id, 'C'), ec = EC[c.d.elem]; A.hero(p, c, this.S(c), this.t, dt, {}); this.put(c.id, p, c.x, c.y + 1, c.z); this.E.light(c.x, c.z, 3.6, ec[0], ec[1], ec[2], 0.28); }
   frame(w, dt, views, o = {}) {
     this.fx.begin(); this.t += dt; const t = this.t, fx = this.fx, E = this.E; this.views = views.map((v) => { const f = [0, 1, 2].map((i) => v.look[i] - v.pos[i]), L = hypot(...f); return { pos: v.pos, f: f.map((q) => q / L), cos: cos(min(1.5, v.fov * 0.0175 * 0.5 * max(1.95, v.asp || 2) + 0.2)) }; }); for (const k in this.b) this.b[k].begin();
     // the Great Lamp

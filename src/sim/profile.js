@@ -1,8 +1,8 @@
 // The save: hero levels, talents, gear, pets, logbook. Plus derived stats and item generation.
-import { HEROES, HERO_IDS, STATS, RARITY, SLOTS, BASES, PERKS, TALENTS, PETS, QUESTS, MAP_IDS, DIFFS, MISSIONS, xpNeed, MAXLVL } from './data.js';
+import { GLASS, SOCKETS, TOWERS, HEROES, HERO_IDS, STATS, RARITY, SLOTS, BASES, PERKS, TALENTS, PETS, QUESTS, MAP_IDS, DIFFS, MISSIONS, xpNeed, MAXLVL } from './data.js';
 let uid = 1;
-export const newProfile = () => ({ v: 1, pearls: 150, heroes: Object.fromEntries(HERO_IDS.map((h) => [h, { lvl: 1, xp: 0, tal: {}, gear: {}, pet: 'puffin' }])), bag: [], pets: ['puffin'], unlocked: ['quay'], best: {}, counts: {}, claimed: [], tips: {}, last: [...HERO_IDS], set: { music: 0.6, sfx: 0.8, sens: 1, invert: false, shake: 1, quality: 'auto', split: 'auto', numbers: true, auto: true } });
-export function load(raw) { const d = newProfile(); try { const p = JSON.parse(raw); if (!p || p.v !== 1) return d; const o = { ...d, ...p, set: { ...d.set, ...p.set }, heroes: { ...d.heroes, ...p.heroes } }; o.bag = (p.bag || []).filter((i) => i && SLOTS[i.slot]); for (const i of o.bag) uid = Math.max(uid, i.id + 1); for (const h of HERO_IDS) for (const s in o.heroes[h].gear) uid = Math.max(uid, (o.heroes[h].gear[s]?.id || 0) + 1); return o; } catch { return d; } }
+export const newProfile = () => ({ v: 1, pearls: 150, heroes: Object.fromEntries(HERO_IDS.map((h) => [h, { lvl: 1, xp: 0, tal: {}, gear: {}, pet: 'puffin' }])), bag: [], glass: [], fit: {}, pets: ['puffin'], unlocked: ['quay'], best: {}, counts: {}, claimed: [], tips: {}, last: [...HERO_IDS], set: { music: 0.6, sfx: 0.8, sens: 1, invert: false, shake: 1, quality: 'auto', split: 'auto', numbers: true, auto: true } });
+export function load(raw) { const d = newProfile(); try { const p = JSON.parse(raw); if (!p || p.v !== 1) return d; const o = { ...d, ...p, set: { ...d.set, ...p.set }, heroes: { ...d.heroes, ...p.heroes } }; o.bag = (p.bag || []).filter((i) => i && SLOTS[i.slot]); for (const i of o.bag) uid = Math.max(uid, i.id + 1); o.glass = (p.glass || []).filter((g) => g && GLASS[g.k]); o.fit = p.fit || {}; for (const g of o.glass) uid = Math.max(uid, g.id + 1); for (const h of HERO_IDS) for (const s in o.heroes[h].gear) uid = Math.max(uid, (o.heroes[h].gear[s]?.id || 0) + 1); return o; } catch { return d; } }
 
 const pick = (a, r = Math.random) => a[Math.floor(r() * a.length)];
 // ---- item strength ----
@@ -34,6 +34,19 @@ export const upCost = (i) => Math.round((20 + power(i) * 0.9) * (1 + i.up * 0.6)
 export const maxUp = (i) => 3 + i.q;
 export const statOf = (i, k) => Math.round((i.st[k] || 0) * (1 + i.up * 0.12));
 
+// ---- sea-glass ----
+export function rollGlass({ tier = 0, luck = 0, atLeast = 0 }) { const lo = Math.min(5, Math.max(floorOf(tier), atLeast)), k = luckK(luck), w = DIFFS[tier].odds.map((v, i) => i < lo ? 0 : (v || (i === lo ? 1 : 0)) * k ** i); let t = Math.random() * w.reduce((a, b) => a + b, 0), q = lo; while (q < 6 && t > w[q]) t -= w[q++]; while (!w[q] && q > lo) q--; const kind = pick(Object.keys(GLASS)), G = GLASS[kind], v = Math.min(G.cap, G.base * (1 + 0.35 * q) * (1 + 0.18 * tier) * (0.88 + Math.random() * 0.24)); return { id: uid++, slot: 'glass', k: kind, q, t: tier, v: +v.toPrecision(3), name: G.name, nu: 1 }; }
+export const glassText = (g) => { const p = g.v * 100; return GLASS[g.k].desc.replace('#', (p < 10 ? p.toFixed(1).replace(/\.0$/, '') : Math.round(p)) + '%'); };
+export const glassPower = (g) => Math.round(g.v / GLASS[g.k].base * 10); // one scale for comparing any two pieces
+export const grind = (g) => Math.round((8 + glassPower(g) * 1.2) * (1 + g.q * 0.3) * (1 + g.t * 0.5));
+export const socketsOf = (p, h) => SOCKETS.filter((l) => p.heroes[h].lvl >= l).length;
+export const fitted = (p, tid) => (p.fit[tid] || []).map((id) => p.glass.find((g) => g.id === id) || null);
+export const usedBy = (p, id) => Object.keys(p.fit).find((t) => p.fit[t].includes(id)) || null;
+export function setGlass(p, tid, slot, id) { const was = id && usedBy(p, id); if (was) p.fit[was] = p.fit[was].map((q) => q === id ? null : q); const a = p.fit[tid] = p.fit[tid] || [null, null, null]; a[slot] = id; }
+// the best three different kinds for a contraption; kinds that do nothing for it are passed over
+const DULL = { wall: ['swift', 'twin', 'giant', 'dawn', 'long'], aura: ['swift', 'twin', 'giant', 'dawn', 'keen', 'hungry', 'splinter', 'primer', 'breaker', 'choir', 'cold', 'lucky', 'cruel', 'leech'], beam: ['twin', 'giant'], spin: ['twin'], trap: ['stout', 'leech'], crew: ['twin', 'giant', 'long'], hold: ['twin'], grab: ['twin'] };
+export const suits = (tid, k) => !(DULL[TOWERS[tid].kind] || []).includes(k) || (k === 'keen' && ['bubble', 'soul'].includes(tid));
+export function autoFit(p, tid) { const h = TOWERS[tid].hero, n = socketsOf(p, h), mine = new Set(p.fit[tid] || []), L = p.glass.filter((g) => suits(tid, g.k) && (mine.has(g.id) || !usedBy(p, g.id))).sort((a, b) => glassPower(b) - glassPower(a)), got = [], kinds = new Set(); for (const g of L) { if (got.length >= n) break; if (kinds.has(g.k)) continue; kinds.add(g.k); got.push(g.id); } const old = (p.fit[tid] || []).join(); p.fit[tid] = [0, 1, 2].map((i) => got[i] ?? null); return p.fit[tid].join() !== old; }
 const kit = (p, h) => { let n = 0; for (const it of Object.values(p.heroes[h].gear)) if (it) for (const q in it.st) n += statOf(it, q); return n; };
 export const LEND = 0.7; // a Keeper in weaker gear counts as wearing this share of the best-dressed Keeper's
 export function heroStats(p, h) {
@@ -43,7 +56,7 @@ export function heroStats(p, h) {
   const S = { pt, perks, x: {}, brawnP: 0, hpP: 0, towerDmg: 0, towerRate: 0, nerveRegen: 0, salvage: 0, pet: s.pet, lvl: s.lvl, lent: lent * 7 };
   for (const t of TALENTS[h]) { const r = s.tal[t.id] || 0; if (r) t.fx(S, r); }
   S.hp = Math.round(d.hp * (1 + pt.grit / 100) * (1 + S.hpP)); S.dmg = (1 + pt.brawn / 100) * (1 + S.brawnP); S.abil = (1 + pt.wits / 100); S.tDmg = (1 + pt.craft / 100) * (1 + S.towerDmg); S.tRate = 1 + 2.2 * pt.tempo / (pt.tempo + 560) + S.towerRate; S.tHp = 1 + pt.stout / 100; S.crit = 0.05 + 0.55 * pt.luck / (pt.luck + 480) + 0.03 * (S.x.sharp || 0);
-  S.speed = d.speed * (1 + 0.04 * (S.x.tail || 0) + (perks.gull ? 0.08 : 0)); S.dr = 0.04 * (S.x.hull || 0); S.regen = (6 * (1 + S.nerveRegen)) * (s.pet === 'glim' ? 1.25 : 1); S.sal = 1 + S.salvage + (perks.salvor ? 0.12 : 0) + (s.pet === 'puffin' ? 0.08 : 0); S.cost = 1 - 0.05 * (S.x.thrift || 0); S.cheap = perks.calm ? 0.85 : 1; S.luck = pt.luck;
+  S.speed = d.speed * (1 + 0.04 * (S.x.tail || 0) + (perks.gull ? 0.08 : 0)); S.dr = 0.04 * (S.x.hull || 0); S.regen = (6 * (1 + S.nerveRegen)) * (s.pet === 'glim' ? 1.25 : 1); S.sal = 1 + S.salvage + (perks.salvor ? 0.12 : 0) + (s.pet === 'puffin' ? 0.08 : 0); S.cost = 1 - 0.05 * (S.x.thrift || 0); S.cheap = perks.calm ? 0.85 : 1; S.luck = pt.luck; S.fit = Object.fromEntries(d.towers.map((t) => [t, fitted(p, t).slice(0, socketsOf(p, h)).filter(Boolean).map((g) => [g.k, g.v])]));
   return S;
 }
 export const talentPoints = (s) => s.lvl - 1 - Object.values(s.tal).reduce((a, b) => a + b, 0);
