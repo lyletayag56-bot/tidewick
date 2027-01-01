@@ -76,4 +76,6 @@ function spotter() {
 }
 // a slug of violet fire in a gold jacket
 function slugp() { const s = T('slugp', 0.5, { ground: false }); mesh(s, gilt(), (m, hi) => m.lathe([0, 0, 0], [[0, -0.13], [0.05, -0.12], [0.055, 0.02], [0.04, 0.05]], hi ? 7 : 4, GOLD, { F: frame([0, 0, 0], 90) })); light(s, 'root', (m, hi) => m.gem(frame([0, 0, 0.04], 90), 0.048, 0.16, 0.04, hi ? 6 : 4, ['#e0c8ff', CORE, HOT]).blade([[0, 0, -0.12], [0, 0, -0.34]], (t) => 0.04 * (1 - t), (t) => 0.04 * (1 - t), 1, HOT, DEEP)); return s; }
-export default () => [keg(), snare(), swivel(), spotter(), slugp()];
+// the net itself, once it has someone
+function netp() { const s = T('netp', 2, { ground: false }), P = (r, a) => [sin(a) * r, 1.02 * Math.sqrt(max(0, 1 - (r / 1.02) ** 3)) + 0.02, cos(a) * r], N = 9; light(s, 'root', (m, hi) => { for (let i = 0; i < N; i++) { const a = i / N * TAU; m.spark([P(0.05, a), P(0.42, a), P(0.78, a), P(0.95, a), P(1.0, a)], 0.022, CORE, HOT); } for (const r of hi ? [0.32, 0.60, 0.84, 0.97] : [0.60, 0.97]) for (let i = 0; i < N; i++) { const a = i / N * TAU, b = (i + 1) / N * TAU; m.spark([P(r, a), P(r * 0.93, (a + b) / 2), P(r, b)], 0.018, HOT, HOT); } }); mesh(s, lacq(), (m, hi) => { for (let i = 0; i < N; i++) m.gem(frame(pol(i / N * TAU, 1.02, 0.06)), 0.085, 0.09, 0.08, hi ? 6 : 4, [SHEEN, NIGHT, LACQ], { belt: 0.5 }); }); light(s, 'root', (m, hi) => { for (let i = 0; i < N; i++) m.gem(frame(P(0.78, i / N * TAU)), 0.040, 0.05, 0.05, 4, EYE); }); return s; }
+export default () => [keg(), snare(), swivel(), spotter(), slugp(), netp()];
