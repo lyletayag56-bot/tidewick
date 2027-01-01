@@ -6,7 +6,7 @@ export { Sculpt, SIDES, noise3, fbm3, hex, mixc, key, lump, sm };
 const { sin, cos, PI, max, min, abs, hypot, sqrt, round } = Math, TAU = 2 * PI, D2R = PI / 180;
 
 // Light that reads as its own colour once it is bloomed and graded: deeper than it looks on screen. [body of the light, hot core, deep edge]
-export const GLOW = { iron: ['#ff8a10', '#ffb83a', '#ff6008'], flame: ['#ff6a08', '#ffa61e', '#ff2e22'], storm: ['#10c8d4', '#5af0e0', '#0a78d8'], wind: ['#ff2a78', '#ff78b0', '#e0106a'], powder: ['#6a24ff', '#a468ff', '#4214d0'], spirit: ['#1cf05a', '#8affb0', '#08b060'], steam: ['#ff5210', '#ff9a20', '#f02c10'], bloom: ['#6ae810', '#c0ff3a', '#2cb828'] };
+export const GLOW = { iron: ['#ff8a10', '#ffb83a', '#ff6008'], flame: ['#ff6a08', '#ffa61e', '#ff2e22'], storm: ['#10c8d4', '#5af0e0', '#0a78d8'], wind: ['#ff2a78', '#ff5296', '#e0106a'], powder: ['#6a24ff', '#a468ff', '#4214d0'], spirit: ['#1cf05a', '#8affb0', '#08b060'], steam: ['#ff5210', '#ff9a20', '#f02c10'], bloom: ['#6ae810', '#c0ff3a', '#2cb828'] };
 
 export const T = (n, size, o) => new Sculpt(n, { size, e: 1.5, ...o });
 export const metal = (gl = 0.55, o) => ({ mat: 'metal', gl, me: 0.62, ...o }), gloss = (gl = 0.85, o) => ({ mat: 'none', gl, ...o });
@@ -52,6 +52,10 @@ export class Mesh {
   saw(F, r0, r1, r2, n, h, c, tip) { const st = TAU / n, q = (a, r, y) => F(sin(a) * r, y, cos(a) * r); for (let i = 0; i < n; i++) { const a = i * st, b = a + st, k = b - st * 0.10; for (const y of [h, -h]) { const o = q(a + st / 2, (r0 + r1) / 2, -y); this.poly([q(a, r0, y), q(a, r1, y), q(a + st * 0.5, r1 * 1.03, y), q(k, r1, y), q(b, r1, y), q(b, r0, y)], c, o); this.poly([q(a + st * 0.5, r1 * 1.03, y), q(b, r2, y * 0.15), q(k, r1, y)], [c, tip, c], o); } } return this; }
   // tongue of fire: stands at p, h tall, r wide, leaning by lean = [x, z] at the tip; cols = [body, core, tip]
   tongue(p, h, r, lean, cols, hi = 1, ph = 0) { const n = hi ? 6 : 4, R = hi ? [0, 0.16, 0.36, 0.60, 0.82, 1] : [0, 0.25, 0.60, 1], W = (t) => t < 0.28 ? 0.55 + 1.6 * t : 1 - ((t - 0.28) / 0.72) ** 1.25, [b, c, d] = cols.map(hex); return this.skin(R.map((t) => { const w = r * max(0.001, W(t)), k = 0.35 * r * sin(t * 5 + ph), x = p[0] + lean[0] * t * t + k, z = p[2] + lean[1] * t * t + 0.3 * r * cos(t * 4 + ph); return Array.from({ length: n }, (_, i) => { const a = i / n * TAU + t * 1.1 + ph; return [x + sin(a) * w, p[1] + t * h, z + cos(a) * w]; }); }), (t) => t < 0.42 ? mixc(c, b, t / 0.42) : mixc(b, d, (t - 0.42) / 0.58), { smooth: true, capA: true }); }
+  // folded paper fan in the frame's x-y plane, opening from angle a0 to a1 (0 = up, towards +x)
+  fan(F, r0, r1, a0, a1, n, deep, c1, c2, rim) { const P = (r, i, z) => { const a = a0 + (a1 - a0) * i / (n * 2); return F(sin(a) * r, cos(a) * r, (i % 2 ? deep : -deep) * (r / r1) + z); }; for (let i = 0; i < n * 2; i++) { const c = Math.floor(i / 2) % 2 ? c2 : c1, d = mixc(hex(c), [0, 0, 0], i % 2 ? 0.16 : 0); for (const q of [1, -1]) { const z = q * 0.006, from = F(0, 0, -q * 9); this.poly([P(r0, i, z), P(r1 * 0.90, i, z), P(r1 * 0.90, i + 1, z), P(r0, i + 1, z)], d, from); if (rim) this.poly([P(r1 * 0.90, i, z), P(r1, i, z), P(r1, i + 1, z), P(r1 * 0.90, i + 1, z)], rim, from); } } return this; }
+  // curl of cloud: a taper wound inwards in the frame's x-y plane
+  curl(F, r, turns, w, h, c1, c2, n = 12, dir = 1) { const P = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, a = t * turns * TAU * dir, q = r * (1 - 0.82 * t); return F(sin(a) * q, cos(a) * q - r, 0); }), o = F(0, 0, 1), z = add(o, F(0, 0, 0), -1); return this.blade(P, (t) => h * (1 - t * 0.55), (t) => w * (1 - t * 0.55), n, c1, c2, { up: z, cap: 1 }); }
   // a crackle of light through points
   spark(pts, r, c, c2 = c) { for (let i = 0; i < pts.length - 1; i++) this.rod(pts[i], pts[i + 1], r, r, 3, i % 2 ? c2 : c); return this; }
   // small fish that swims along the frame's +z, l long; cols = [back, belly, fins]
