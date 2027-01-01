@@ -111,7 +111,7 @@ export function update(w, h, dt, I) {
   // the contraption at hand
   h.near = null; if (!h.ghost) { let bd = 3.1; for (const t of w.towers) { const dx = t.x - h.x, dz = t.z - h.z, d = hyp(dx, dz) - (t.d.w ? 0.6 : 0), a = Math.abs(wrap(Math.atan2(dx, dz) - h.aimYaw)); if (d + a * 0.5 < bd) { bd = d + a * 0.5; h.near = t; } } }
   if (h.near && I.use) { const t = h.near; if (t.hp < t.max - 1) T.repair(w, h, t); else T.upgrade(w, h, t); } if (h.near && I.sell) { h.sellT += dt; if (h.sellT > 0.75) { T.sell(w, h, h.near); h.sellT = -0.6; } } else h.sellT = 0;
-  if (I.ready && w.phase === 'build' && !w.home) { w.ready[h.pi] = !w.ready[h.pi]; w.ev('ready', { pi: h.pi, on: w.ready[h.pi] }); } if (I.swap && w.phase === 'build') { const L = Object.keys(HEROES); let i = L.indexOf(h.id); for (let k = 0; k < L.length; k++) { i = (i + 1) % L.length; if (swap(w, h, L[i])) break; } }
+  if (I.ready && w.phase === 'build' && !w.home) { w.ready[h.pi] = !w.ready[h.pi]; w.ev('ready', { pi: h.pi, on: w.ready[h.pi] }); } if (I.to && w.phase === 'build' && I.to !== h.id) swap(w, h, I.to); if (I.swap && w.phase === 'build') { const L = Object.keys(HEROES); let i = L.indexOf(h.id); for (let k = 0; k < L.length; k++) { i = (i + 1) % L.length; if (swap(w, h, L[i])) break; } }
 }
 function move(w, h, dt, I) {
   const g = w.g, st = (nx, nz) => { const y = g.at(nx, nz, h.y, h.ground ? 0.7 : 0.4), up = y - h.y, d = hyp(nx - h.x, nz - h.z) || 1e-4; const b = w.map.bounds; if (nx < b[0] - 3 || nz < b[1] - 3 || nx > b[2] + 3 || nz > b[3] + 3) return false; if (w.water - y > 3.6) return false; if (h.swim) return up < 2.4; if (h.ground) return !(up > 0.03 && up / d > 1.45); return up < 0.25 || (h.swim && up < 2.4); };
