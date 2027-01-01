@@ -2,5 +2,7 @@ node_modules/
 # rebuilt by `npm run assets`
 dist/assets.bin.gz
 dist/icons-page.html
+# made by `npm run site`
+site/
 .DS_Store
 *.log

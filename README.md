@@ -3,7 +3,9 @@
 An original third-person tower-defence brawler for one to four players on one screen. Keep the Great Lamp lit while the
 tide floods and drains the battlefield between waves.
 
-Open `dist/index.html` in any modern browser. It is one self-contained file and needs no server.
+**Play it: https://lyletayag56-bot.github.io/tidewick/**
+
+Or open `dist/index.html` in any modern browser. It is one self-contained file and needs no server.
 
 ## Build
 
@@ -11,6 +13,12 @@ Open `dist/index.html` in any modern browser. It is one self-contained file and 
     npm i -D playwright && npx playwright install chromium   # optional: menu portraits and the browser tests
     npm run assets   # sculpts every model and map from code (cached; first run about 70 s)
     npm run build    # writes dist/index.html (draws the menu portraits once in a headless browser, about 35 s when models change)
+
+## Put it online
+
+    npm run site     # writes site/: the finished game plus tab icon and link preview
+
+GitHub Pages serves the `gh-pages` branch, which holds only the contents of `site/`.
 
 ## Test
 
