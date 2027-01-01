@@ -107,7 +107,7 @@ export function tower(p, w, o, st, t, dt, col) {
     case 'locker': { const op = o.mates && o.fire < 1 ? 1 - o.fire : 0; p.r('lid', -0.16 - 0.05 * sin(T * 1.4) - 0.9 * op); break; }
     case 'weeper': p.r('body', 0.05 + sin(T * 1.6) * 0.05, sin(T * 0.7) * 0.08, sin(T * 1.1) * 0.03); break;
     case 'soul': p.s('flame', 1 + 0.1 * sin(T * 6) + 0.5 * rec, 1 + 0.16 * sin(T * 7.3) + 0.7 * rec, 1 + 0.1 * sin(T * 8)).r('ring', 0, T * (1.1 + rec * 5), 0).t('ring', 0, 0.12 * sin(T * 1.7), 0); break;
-    case 'rivet': st.s = (st.s || 0) + dt * (1.5 + (o.target ? 14 + 34 * o.heat : 0)) * slow; p.r('yaw', 0, y, 0).r('pitch', -o.pitch).t('pitch', 0, 0, -0.05 * rec).r('spin', 0, 0, st.s); break;
+    case 'rivet': st.s = (st.s || 0) + dt * (1.5 + (o.target ? 14 + 34 * o.heat : 0)) * slow; p.r('yaw', 0, y, 0).r('pitch', -o.pitch).t('pitch', 0, 0, -0.05 * rec).r('spin', 0, 0, st.s).r('spin2', 0, 0, -st.s).r('spin3', 0, 0, st.s); break;
     case 'grabber': { const h = o.held ? 1 : 0; st.g = lerp(st.g || 0, h, min(1, dt * 12)); p.r('yaw', 0, (o.held || o.fire < 0.6 ? o.swing ?? o.aim : o.aim) - o.yaw, 0).r('arm', (o.cd <= 0 && !h ? 0.10 * sin(T * 1.2) : 0) + 0.22 * (1 - st.g) - 0.18 * st.g).r('claw', sin(T * 1.9) * 0.08 * (1 - st.g)); for (let i = 0; i < 3; i++) { const a = i * 2.0944, q = 0.45 * (1 - st.g); p.r('j' + i, -cos(a) * q, 0, sin(a) * q); } break; }
     case 'ward': p.t('dome', 0, 0.025 * abs(sin(T * 5)), 0).r('valve', 0, T * 0.9, 0); break;
     case 'chute': { p.r('yaw', 0, y, 0).r('gate', o.fire < 0.7 ? -1.3 * (1 - o.fire / 0.7) : 0); const q = o.fire < 1.6 ? max(0.01, (o.fire - 0.9) / 0.7) : 1; p.s('b0', q); break; }
