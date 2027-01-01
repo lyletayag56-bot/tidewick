@@ -90,4 +90,7 @@ We take the concepts only. Names, characters, maps, shapes, colours, icons and m
 8. DISPLAY. One brass console per view, icons painted at boot (`src/ui/paint.js`), the crew deck, and who is coming down each road before the bell.
    Computer partners get a plate, not a view, unless nobody else is playing.
 
-Balance: `node test/ladder.mjs 0-9 quay,kelp,rime,wrack 2`. `TUNE=1.2` in front scales the Murk's health for that run only.
+Balance: `tough` in `DIFFS` is the dial for the Murk's health (big ones take it in full, fodder and bosses less). Tune against whole careers
+(`node test/career.mjs brigg,pip,sable,tansy+fathom 64 9`), because gear, glass and gifts pile up faster than a single voyage shows; then look at
+single levels with `node test/ladder.mjs 0-9 quay,kelp,rime,wrack 2`. `TUNE=1.2` in front scales health for that run only, `GAP` sets the bots' reaction time.
+No fight may last for ever: after 270 s a wave gains `fury`, throws and holds wear off, and the same Murk is only thrown three times.

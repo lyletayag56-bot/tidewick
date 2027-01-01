@@ -1,6 +1,6 @@
 {
   "name": "tidewick",
-  "version": "1.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "description": "Tidewick: a third-person tower-defence brawler where the tide redraws the map every wave. Split-screen co-op for 1-4 players.",
