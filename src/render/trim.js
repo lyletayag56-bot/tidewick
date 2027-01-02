@@ -11,6 +11,8 @@ const FIT = {
   breakwater: { flat: 1, foot: [1.55, 0.62], top: false, waist: false, sides: [[-1.12, 1.02, 0], [0.38, 1.18, 0.05]], halo: false }, thorn: { flat: 1, foot: [1.5, 0.55], top: false, waist: false, sides: [[-1.2, 0.9, 0], [1.2, 0.9, 0]], halo: false },
   glare: { top: false, waist: false, halo: false, foot: [1.02, 1.02] }, geyser: { top: false, waist: false, halo: false, foot: [1.04, 1.04] }, snare: { top: false, waist: false, halo: false, foot: [1.0, 1.0] }, keg: { waist: false, halo: false },
   mortar: { top: false, mouth: 1 }, scatter: { top: false, waist: false, sides: [[-0.50, 1.18, -0.28], [0.52, 1.16, -0.30]] }, chute: { top: false }, locker: { waist: false }, pinwheel: { waist: false }, bellows: { waist: false }, chime: { top: false }, moon: { top: false }, bubble: { top: false }, strangler: { top: false, mouth: 1 }, urchin: { top: false }, hearth: { top: false }, soul: { waist: false } };
+// helpers that were never tagged: what their main body and light are
+const EXTRA = { wraithship: { a: '#4c4640', b: '#9fe8c4', g: '#18ea64' }, kelpS: { a: '#1f6a4a', g: '#78ee16' }, pinp: { a: '#d2301e', b: '#ffe2cf', g: '#ff2a78' }, anchorp: { a: '#3b4770', c: '#dca440', g: '#ff8a10' }, decoy: { a: '#d2301e', b: '#ffe2cf', g: '#ff2a78' } };
 const PIECE = { shore: { foot: 'sh_sand', top: 'sh_brolly', waist: 'sh_float', side: 'sh_star', halo: 'sh_bulbs', mouth: 'sh_float', alt: 'sh_palm' }, rime: { foot: 'ri_floe', top: 'ri_cap', waist: 'ri_ruff', side: 'ri_flake', halo: 'ri_flake', mouth: 'ri_ruff', alt: 'ri_cap' }, deep: { foot: 'de_reef', top: 'de_eye', waist: 'de_jaw', side: 'de_fin', halo: 'de_jelly', mouth: 'de_jaw', alt: 'de_eye' } };
 // the set's own pieces: ice stays ice under a navy coat
 const kitPal = (look, pal) => look.includes('#') ? pal : { g: pal.g };
@@ -44,7 +46,7 @@ function paint(m, pal, set, ask = false, slots = m.dye) {
 }
 // a contraption (or shot) as this skin has it; name is `<contraption>@<look>`. bare: colours and materials only, nothing fastened on
 export function trimmed(models, id, look, bare = false) {
-  const key = id + '@' + look + (bare ? '!' : ''); if (key in models) return key; const m = models[id], base = look.split('#')[0], set = LOOKS[base]?.set || null; if (!m || look === base && !set) return id; if (!m.D) return id; const pal = palette(models, look), bit = /^(sh|ri|de)_/.test(id); let out = paint(m, bit ? kitPal(look, pal) : pal, bit ? null : set, !bit);
+  const key = id + '@' + look + (bare ? '!' : ''); if (key in models) return key; const m = models[id], base = look.split('#')[0], set = LOOKS[base]?.set || null; if (!m || look === base && !set) return id; const slots = m.dye || EXTRA[id]; if (!m.D && !slots) return id; const pal = palette(models, look), bit = /^(sh|ri|de)_/.test(id); let out = paint(m, bit ? kitPal(look, pal) : pal, bit ? null : set, !bit, slots);
   if (set && TOWERS[id] && !bare) {
     const M = measure(m), f = FIT[id] || {}, Q = PIECE[set], list = [], dress = (n) => { const q = models[n]; return q && (dressed[n] ||= paint(q, kitPal(look, pal), null)); }, dressed = {}, add = (n, bone, pos, rot, s) => { const q = dress(n); if (q) list.push([q, bone, pos, rot, s]); }, deg = (HEROES[TOWERS[id].hero].abil.length * 37 + id.length * 53) % 360;
     { const s = f.foot || [max(0.55, M.R0 * 1.05), max(0.55, M.R0 * 1.05)]; add(Q.foot, 0, [0, 0, 0], [0, f.flat ? 0 : deg, 0], [s[0], f.flat ? 0.8 : min(1, s[0] * 0.95), s[1]]); }
