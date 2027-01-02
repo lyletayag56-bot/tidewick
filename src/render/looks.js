@@ -3,7 +3,7 @@ import { LOOKS, DYES } from '../sim/looks.js';
 const SLOT = [null, 'a', 'b', 'c', 'g'], rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), lum = (c) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
 // every model of the game by name; outfits wait packed until they are asked for
 export function modelShelf(rd) {
-  const M = {}; for (const m of rd.man.models) if (LOOKS[m.name]) Object.defineProperty(M, m.name, { configurable: true, enumerable: true, get() { const v = rd.model(m); Object.defineProperty(M, m.name, { value: v, enumerable: true, configurable: true }); return v; } }); else M[m.name] = rd.model(m); return M;
+  const M = {}; Object.defineProperty(M, 'dyes', { value: Object.fromEntries(rd.man.models.filter((m) => m.dye).map((m) => [m.name, m.dye])) }); for (const m of rd.man.models) if (LOOKS[m.name]) Object.defineProperty(M, m.name, { configurable: true, enumerable: true, get() { const v = rd.model(m); Object.defineProperty(M, m.name, { value: v, enumerable: true, configurable: true }); return v; } }); else M[m.name] = rd.model(m); return M;
 }
 // a dye keeps the light and shade that were painted on and only changes the hue: each vertex is as bright against the new colour as it was against the old
 export function dyed(m, d) {

@@ -20,7 +20,8 @@ export class World {
   _yard() { // practice buoys: one big one and four small ones, always back on their feet
     const [cx, cz, yaw] = this.map.spots?.yard || [this.lamp.x, this.lamp.z + 9, 0], c = Math.cos(yaw), s = Math.sin(yaw); for (const [a, b, k] of [[0, 0.6, 1.5], [-2.6, 1.6, 1], [2.6, 1.6, 1], [-1.3, 2.9, 1], [1.3, 2.9, 1]]) { const x = cx + a * c + b * s, z = cz - a * s + b * c, e = E.make(this, 'dummy', null, { x, z, k, quiet: 1 }); e.yaw = yaw + Math.PI; e.hx = x; e.hz = z; }
   }
-  ev(t, o) { if (this.events.length < 400) this.events.push({ t, ...o }); }
+  // keeper: the Keeper behind whatever is being worked out right now (themselves, or their contraption). Events, shots and zones carry it, so that the picture can follow the skin
+  ev(t, o) { if (this.events.length < 400) this.events.push(this.keeper ? { t, keeper: this.keeper, ...o } : { t, ...o }); }
   say(text, o = {}) { this.ev('say', { text, ...o }); }
   cnt(k, n = 1) { this.counts[k] = (this.counts[k] || 0) + n; }
   _colliders() { // scenery footprints on a coarse grid
@@ -86,8 +87,8 @@ export class World {
   arc(from, dmg, s, jumps, range, seen = new Set([from])) { let c = from; for (let i = 0; i < jumps; i++) { let b = null, bd = range; for (const e of this.enemies) { if (e.dead || e.hide || seen.has(e)) continue; const d = hyp(e.x - c.x, e.z - c.z); if (d < bd + e.r) { bd = d; b = e; } } if (!b) break; seen.add(b); this.ev('bolt', { a: [c.x, c.y + (c.d ? c.d.h * 0.6 : 0), c.z], b: [b.x, b.y + b.d.h * 0.6, b.z] }); this.hurt(b, dmg, s); c = b; } }
   blast(x, y, z, r, dmg, s) { this.near(x, z, r, (e) => { if (Math.abs(e.y + e.d.h * 0.4 - y) > r + 1.2) return; const d = Math.max(0, hyp(e.x - x, e.z - z) - e.r) / r; this.hurt(e, dmg * (1 - 0.5 * d), { ...s, dx: e.x - x, dz: e.z - z, from: [x, z] }); }); }
   hitLamp(d) { d *= this.lampK * 0.62; this.lamp.hp = Math.max(0, this.lamp.hp - d); if (this.lamp.hit <= 0) this.ev('lamphit', {}); this.lamp.hit = 0.4; if (this.lamp.hp <= 0 && !this.over) { this.over = 'lose'; this.phase = 'lose'; this.phaseT = 0; this.ev('lose', {}); } }
-  shot(o) { this.shots.push({ id: this.nid++, t: 0, life: 3, r: 0.25, pierce: 0, seen: new Set(), g: 0, ...o }); return this.shots[this.shots.length - 1]; }
-  zone(o) { const z = { id: this.nid++, t: 0, tick: 0, ...o }; this.zones.push(z); return z; }
+  shot(o) { this.shots.push({ id: this.nid++, keeper: this.keeper, t: 0, life: 3, r: 0.25, pierce: 0, seen: new Set(), g: 0, ...o }); return this.shots[this.shots.length - 1]; }
+  zone(o) { const z = { id: this.nid++, keeper: this.keeper, t: 0, tick: 0, ...o }; this.zones.push(z); return z; }
   gain(pi, n) { const h = this.heroes[pi]; this.salvage[pi] = Math.min(9999, this.salvage[pi] + n * h.S.sal); }
   drop(x, y, z, item, pi) { this.picks.push({ id: this.nid++, k: 'float', x, y: y + 0.6, z, vx: rnd(2, -2), vz: rnd(2, -2), vy: 6, item, t: 0, pi }); }
   // what the sea gives up: strength comes from the difficulty level, a little from the map, the wave and luck
@@ -120,15 +121,15 @@ export class World {
   }
   update(dt, inputs) {
     this.t += dt; this.phaseT += dt; for (const m of this.meter) { m.idle += dt; if (m.idle < 4 && m.sum) m.t += dt; } if (this.home) { for (let i = 0; i < this.np; i++) { this.salvage[i] = 9999; this.heroes[i].flare = Math.min(100, this.heroes[i].flare + dt * 14); } } this.lamp.hit = Math.max(0, this.lamp.hit - dt); const tw = this.map.tide[this.tide], dw = tw - this.water; if (Math.abs(dw) > 0.004) { this.water += Math.sign(dw) * Math.min(Math.abs(dw), dt * (0.12 + Math.abs(dw) * 0.35)); this._floes(); }
-    if (this.over === 'lose') dt *= 0.25; for (const h of this.heroes) H.update(this, h, dt, inputs[h.pi]);
+    if (this.over === 'lose') dt *= 0.25; for (const h of this.heroes) { this.keeper = h.id; H.update(this, h, dt, inputs[h.pi]); } this.keeper = null;
     if (this.phase === 'build' && !this.home) { if (this.ready.every((r, i) => r || this.heroes[i].bot) && this.phaseT > 0.5 && this.ready.some((r) => r)) this.start(); else if (this.mode === 'night' && this.phaseT > 40) this.start(); }
     if (this.gifts) for (const g of this.gifts) g.t += dt; if (this.phase === 'wave' && this.phaseT > 270 && this.furyW !== this.wave) { this.furyW = this.wave; this.say('The tide is turning. The Murk hit harder with every moment.'); } if (this.phase === 'wave' && !this.queue.length && !this.boss && this.enemies.length && this.enemies.length < 5) { this.tail += dt; if (this.tail > 30) { if (this.tail - dt <= 30) this.say('The last of them are losing their nerve. Finish it.'); for (const e of this.enemies) { e.rout = 1; e.vuln = Math.max(e.vuln, 0.2); e.lureT = e.aggT = 0; } } } else this.tail = 0; // stragglers drop their guard and run for the lamp
     if (this.phase === 'wave') { E.spawn(this, dt); if (!this.queue.length && !this.enemies.length) this.endWave(); }
-    for (const e of this.enemies) E.update(this, e, dt); E.separate(this); for (const a of this.allies) A.update(this, a, dt); for (const t of this.towers) T.update(this, t, dt); this._shots(dt); this._zones(dt); this._picks(dt);
+    for (const e of this.enemies) E.update(this, e, dt); E.separate(this); for (const a of this.allies) { this.keeper = 'morrow'; A.update(this, a, dt); } for (const t of this.towers) { this.keeper = t.d.hero; T.update(this, t, dt); } this.keeper = null; this._shots(dt); this.keeper = null; this._zones(dt); this._picks(dt);
     if (this.enemies.some((e) => e.dead)) this.enemies = this.enemies.filter((e) => !e.dead); if (this.allies.some((a) => a.gone)) this.allies = this.allies.filter((a) => !a.gone); if (this.towers.some((t) => t.gone)) { this.towers = this.towers.filter((t) => !t.gone); T.relink(this); }
   }
   _shots(dt) {
-    for (const s of this.shots) {
+    for (const s of this.shots) { this.keeper = s.keeper;
       s.t += dt; if (s.t > s.life) { s.gone = 1; if (s.fuse) this._burst(s); continue; } if (s.think) s.think(this, s, dt); if (s.gone) continue; const sp = hyp(s.vx, s.vy, s.vz), n = Math.max(1, Math.ceil(sp * dt / 0.7)), d = dt / n;
       for (let i = 0; i < n && !s.gone; i++) { s.vy -= s.g * d; s.x += s.vx * d; s.y += s.vy * d; s.z += s.vz * d;
         if (s.foe) { // enemy fire
@@ -142,7 +143,7 @@ export class World {
     this.shots = this.shots.filter((s) => !s.gone);
   }
   _burst(s) { s.gone = 1; if (s.splash && !s.foe) this.blast(s.x, s.y, s.z, s.splash, s.dmg, s.src); this.ev('burst', { x: s.x, y: s.y, z: s.z, k: s.k, r: s.splash || 0.6, foe: s.foe }); if (s.after) s.after(this, s); }
-  _zones(dt) { for (const z of this.zones) { z.t += dt; z.tick -= dt; if (z.run) z.run(this, z, dt); if (z.tick <= 0) { z.tick += z.every || 0.25; if (z.fx) z.fx(this, z); } if (z.t > z.life) { z.gone = 1; if (z.end) z.end(this, z); } } this.zones = this.zones.filter((z) => !z.gone); }
+  _zones(dt) { for (const z of this.zones) { this.keeper = z.keeper; z.t += dt; z.tick -= dt; if (z.run) z.run(this, z, dt); if (z.tick <= 0) { z.tick += z.every || 0.25; if (z.fx) z.fx(this, z); } if (z.t > z.life) { z.gone = 1; if (z.end) z.end(this, z); } } this.keeper = null; this.zones = this.zones.filter((z) => !z.gone); }
   _picks(dt) {
     for (const p of this.picks) { p.t += dt; if (p.k === 'chest') { for (const h of this.heroes) if (!h.down && hyp(h.x - p.x, h.z - p.z) < 1.5) { p.gone = 1; this.cnt('dig'); for (let i = 0; i < this.np; i++) this.gain(i, 36 + this.wave * 6); this.ev('chest', { x: p.x, y: p.y, z: p.z, yaw: p.yaw }); if (Math.random() < 0.45) this.drop(p.x, p.y, p.z, this.loot(1, 1, h.pi)); break; } if (p.y < this.water - 0.9) p.gone = 1; continue; }
       p.vy -= 16 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; const g = Math.max(this.g.h(p.x, p.z), this.water - 0.1); if (p.y < g) { p.y = g; p.vy = p.vy < -2 ? -p.vy * 0.4 : 0; p.vx *= 0.5; p.vz *= 0.5; } if (p.t < 0.6) continue;

@@ -2,13 +2,14 @@
 import { T, metal, gloss, GLOW, SIDES, key, mesh, light, far, pennant, grow, up, frame, wall, pol, add, path, noise3 } from './towers.mjs';
 const { sin, cos, PI, abs, max, min, hypot } = Math;
 const STOVE = '#3d2b30', SOOT = '#271b22', BRASS = '#eaa840', CORAL = '#d8402e', GLASS = ['#ffe0b0', '#f0a050', '#a04a28'], F3 = GLOW.flame, [HOT, CORE, DEEP] = F3, SUN = ['#ffc04a', HOT, '#e03a10'];
+const TT = (n, size, o) => T(n, size, { dye: { a: [STOVE, SOOT], b: [CORAL], c: [BRASS], g: [HOT, CORE, DEEP, ...SUN, ...GLASS] }, ...o }); // what a skin may change: main body, second colour, trim, light
 const cast = (gl = 0.45, o) => metal(gl, { disp: key((x, y, z) => 0.007 * noise3(x * 8, y * 8, z * 8), 1), ...o }), brass = (o) => ({ mat: 'metal', gl: 0.75, me: 0.55, ...o });
 // bent plates and bars round a belly: an arched fire door on the wall frame F
 const door = (s, bone, F, w, h, o = {}) => { light(s, bone, (m, hi) => { const P = [[-w, -h], [w, -h], [w, h * 0.3], [w * 0.6, h * 0.85], [0, h], [-w * 0.6, h * 0.85], [-w, h * 0.3]]; m.poly(P.map(([x, y]) => F(x, y, 0)), P.map(([, y]) => y < 0 ? CORE : HOT), F(0, 0, -1)); }, o); mesh(s, { bone, mat: 'metal', gl: 0.5, nolod: 1, noao: 1 }, (m) => { for (const x of [-0.5, 0, 0.5]) m.rod(F(x * w, -h, 0.012), F(x * w, h * 0.9, 0.012), 0.014, 0.014, 3, STOVE); m.rod(F(-w, -h * 0.1, 0.014), F(w, -h * 0.1, 0.014), 0.014, 0.014, 3, STOVE); const P = [[-w, -h], [w, -h], [w, h * 0.3], [w * 0.6, h * 0.85], [0, h], [-w * 0.6, h * 0.85], [-w, h * 0.3]]; for (let i = 0; i < 7; i++) m.rod(F(...P[i], 0.005), F(...P[(i + 1) % 7], 0.005), 0.026, 0.026, 4, BRASS); }); };
 
 // ---- Prism Lamp: a cut sun, held in a brass ring ----
 function prism() {
-  const s = T('prism', 2.3, { e: 1.2 }); s.bone('yaw', 'root', [0, 1.0, 0]).bone('pitch', 'yaw', [0, 1.62, 0]).bone('lens', 'pitch', [0, 1.62, 0.06]);
+  const s = TT('prism', 2.3, { e: 1.2 }); s.bone('yaw', 'root', [0, 1.0, 0]).bone('pitch', 'yaw', [0, 1.62, 0]).bone('lens', 'pitch', [0, 1.62, 0.06]);
   grow(s, ['pitch', [0, 1.62, 0]], ['pitch', [0, 1.62, 0]], ['yaw', [0, 1.62, 0]]); s.bone('halo', 'up3', [0, 1.62, 0]).bone('pulse', 'up3', [0, 2.2, 0]);
   const legs = s.part(STOVE, cast(0.5, { k: 0.05, res: 0.02 })).lat([0, 0, 0], [[0, 0.80], [0.12, 0.80], [0.27, 0.92], [0.29, 1.02], [0.22, 1.02], [0.16, 0.94], [0, 0.93]], 0.006); for (let i = 0; i < 3; i++) { const a = PI + i * 2.0944; legs.tube([pol(a, 0.12, 0.84), pol(a, 0.30, 0.72), pol(a, 0.26, 0.40), pol(a, 0.46, 0.10), pol(a, 0.58, 0.07)], 0.075, 0.045, { seg: 10 }).sph(pol(a, 0.56, 0.055), 0.07); }
   mesh(s, brass({ bone: 'root' }), (m, hi) => m.ring(frame([0, 0.42, 0]), 0.27, 0.030, hi ? 14 : 8, 4, BRASS).ring(frame([0, 1.02, 0]), 0.265, 0.032, hi ? 14 : 8, 4, CORAL));
@@ -30,7 +31,7 @@ function prism() {
 
 // ---- Flare Mortar: a pot-bellied stove that spits ----
 function mortar() {
-  const s = T('mortar', 2.0, { e: 1.3 }); s.bone('yaw', 'root', [0, 0.2, 0]).bone('pitch', 'yaw', [0, 0.55, 0]); grow(s, ['pitch', [0, 0.8, -0.2]], ['pitch', [0, 0.75, 0]], ['pitch', [0, 1.5, 0]]); s.bone('halo', 'up3', [0, 1.72, 0]);
+  const s = TT('mortar', 2.0, { e: 1.3 }); s.bone('yaw', 'root', [0, 0.2, 0]).bone('pitch', 'yaw', [0, 0.55, 0]); grow(s, ['pitch', [0, 0.8, -0.2]], ['pitch', [0, 0.75, 0]], ['pitch', [0, 1.5, 0]]); s.bone('halo', 'up3', [0, 1.72, 0]);
   const b = s.part(SOOT, cast(0.45, { k: 0.05, res: 0.022 })).lat([0, 0, 0], [[0, 0.06], [0.50, 0.06], [0.62, 0.12], [0.60, 0.20], [0.46, 0.24], [0, 0.24]], 0.01); for (let i = 0; i < 4; i++) { const a = (i + 0.5) * PI / 2; b.tube([pol(a, 0.46, 0.17), pol(a, 0.66, 0.20), pol(a, 0.72, 0.05)], 0.09, 0.055, { seg: 6 }); }
   light(s, 'root', (m, hi) => m.lathe([0, 0, 0], [[0.50, 0.235], [0.47, 0.262], [0.40, 0.235]], hi ? 18 : 9, (t) => t === 0.5 ? CORE : HOT));
   s.part(CORAL, gloss(0.8, { bone: 'yaw', k: 0.02, res: 0.02 })).ext([0.47, 0.44, 0], [[-0.22, -0.24], [0.22, -0.24], [0.17, 0.05], [0.13, 0.26], [0, 0.32], [-0.13, 0.26], [-0.17, 0.05]], 0.05, 0.025, { rot: [0, 90, 0], mx: 1 }); mesh(s, brass({ bone: 'yaw' }), (m, hi) => { for (const [x] of SIDES) m.rod([0.38 * x, 0.55, 0], [0.57 * x, 0.55, 0], 0.085, 0.085, hi ? 8 : 5, BRASS, '#ffd98a', { cap: 1 }); });
@@ -52,7 +53,7 @@ function mortar() {
 
 // ---- Hearthlight: a fire with a face, kept in an iron globe ----
 function hearth() {
-  const s = T('hearth', 2.4, { e: 1.3 }); s.bone('flame', 'root', [0, 0.72, 0]).bone('ring', 'root', [0, 1.95, 0]); grow(s, ['root', [0, 0.60, 0]], ['root', [0, 1.1, -0.1]], ['root', [0, 2.0, 0]]); s.bone('pulse', 'up2', [0, 1.05, -0.1]).bone('halo2', 'up3', [0, 2.25, 0]);
+  const s = TT('hearth', 2.4, { e: 1.3 }); s.bone('flame', 'root', [0, 0.72, 0]).bone('ring', 'root', [0, 1.95, 0]); grow(s, ['root', [0, 0.60, 0]], ['root', [0, 1.1, -0.1]], ['root', [0, 2.0, 0]]); s.bone('pulse', 'up2', [0, 1.05, -0.1]).bone('halo2', 'up3', [0, 2.25, 0]);
   const b = s.part(SOOT, cast(0.45, { k: 0.05, res: 0.021 })).lat([0, 0, 0], [[0, 0.05], [0.42, 0.05], [0.46, 0.11], [0.36, 0.17], [0.17, 0.22], [0.14, 0.34], [0.24, 0.44], [0.44, 0.56], [0.47, 0.68], [0.40, 0.69], [0.34, 0.60], [0, 0.56]], 0.008); for (let i = 0; i < 3; i++) { const a = PI + i * 2.0944; b.tube([pol(a, 0.34, 0.13), pol(a, 0.52, 0.17), pol(a, 0.60, 0.05)], 0.085, 0.05, { seg: 6 }); }
   mesh(s, brass({ bone: 'root' }), (m, hi) => { m.ring(frame([0, 0.69, 0]), 0.445, 0.04, hi ? 20 : 9, hi ? 5 : 3, BRASS); if (hi) m.ring(frame([0, 1.56, 0]), 0.255, 0.035, 14, 4, BRASS); for (let i = 0; i < 6; i++) { const a = [0.72, PI / 2, PI - 0.72][i % 3] + (i > 2 ? PI : 0); m.blade([pol(a, 0.44, 0.70), pol(a, 0.535, 0.92), pol(a, 0.49, 1.28), pol(a, 0.26, 1.56)], () => 0.032, () => 0.022, hi ? 6 : 2, STOVE, BRASS, { up: pol(a + PI / 2, 1, 0) }); } });
   s.part(CORAL, gloss(0.85, { res: 0.02, cf: key((x, y, z, c) => y > 1.84 ? [0.88, 0.63, 0.22] : c, 2) })).lat([0, 0, 0], [[0, 1.55], [0.30, 1.55], [0.35, 1.60], [0.26, 1.70], [0.14, 1.77], [0.11, 1.84], [0.15, 1.88], [0.10, 1.94], [0.03, 2.02], [0, 2.03]], 0.006);
@@ -72,7 +73,7 @@ function hearth() {
 
 // ---- Glare Trap: a sun's eye that sleeps under mirrored lids ----
 function glare() {
-  const s = T('glare', 1.7, { e: 1.3 }); s.bone('core', 'root', [0, 0.1, 0]); grow(s, ['root', [0, 0.1, 0]], ['root', [0, 0.06, 0]], ['root', [0, 0.3, 0]]); s.bone('halo', 'up3', [0, 0.36, 0]);
+  const s = TT('glare', 1.7, { e: 1.3 }); s.bone('core', 'root', [0, 0.1, 0]); grow(s, ['root', [0, 0.1, 0]], ['root', [0, 0.06, 0]], ['root', [0, 0.3, 0]]); s.bone('halo', 'up3', [0, 0.36, 0]);
   s.part(STOVE, cast(0.55, { k: 0.02, res: 0.018 })).lat([0, 0, 0], [[0, 0], [0.78, 0], [0.80, 0.04], [0.74, 0.11], [0.62, 0.13], [0.57, 0.08], [0, 0.05]], 0.006); mesh(s, gloss(0.85), (m, hi) => m.ring(frame([0, 0.105, 0]), 0.665, 0.038, hi ? 24 : 12, hi ? 5 : 3, CORAL));
   light(s, 'root', (m, hi) => m.disc(frame([0, 0.062, 0]), 0.58, hi ? 18 : 10, CORE, DEEP)); light(s, 'core', (m, hi) => m.lathe([0, 0.05, 0], [[0.27, 0], [0.24, 0.08], [0.14, 0.135], [0.001, 0.15]], hi ? 14 : 7, (t, u, i) => [HOT, HOT, CORE, CORE][i])); mesh(s, { bone: 'core', gl: 1, noao: 1 }, (m, hi) => m.blade([[0, 0.128, 0.235], [0, 0.198, 0.12], [0, 0.212, 0], [0, 0.198, -0.12], [0, 0.128, -0.235]], (t) => 0.055 * sin(t * PI) + 0.002, () => 0.012, hi ? 6 : 4, '#2a0a0c', '#2a0a0c', { up: [1, 0, 0] }));
   for (let i = 0; i < 6; i++) { const a = i * PI / 3, N = 'p' + i, W = (r, e, y) => [sin(a) * r + cos(a) * e, y, cos(a) * r - sin(a) * e], P = [[0.53, 0.17], [0.40, 0.19], [0.25, 0.09], [0.21, 0], [0.25, -0.09], [0.40, -0.19], [0.53, -0.17]]; s.bone(N, 'root', W(0.53, 0, 0.10)); mesh(s, { bone: N, mat: 'metal', gl: 0.95, me: 0.55, em: 0.16 }, (m, hi) => { m.poly(P.map(([r, e]) => W(r, e, 0.155 - (0.53 - r) * 0.06)), P.map(([r]) => r > 0.45 ? '#ff8a60' : '#ffe6d0'), W(0.4, 0, -1)).poly(P.map(([r, e]) => W(r, e, 0.130 - (0.53 - r) * 0.06)), '#7a3a30', W(0.4, 0, 1)); if (hi) m.rod(W(0.535, 0.18, 0.14), W(0.535, -0.18, 0.14), 0.03, 0.03, 5, BRASS); }); light(s, N, (m, hi) => { const Q = P.slice(1, 6); for (let j = 0; j < 4; j++) { if (!hi && j % 3) continue; const f = ([r, e]) => W(r, e, 0.158 - (0.53 - r) * 0.06); m.rod(f(Q[j]), f(Q[j + 1]), 0.016, 0.016, 3, HOT, HOT); } }); }

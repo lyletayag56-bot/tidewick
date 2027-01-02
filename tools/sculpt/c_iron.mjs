@@ -2,12 +2,13 @@
 import { T, metal, GLOW, SIDES, key, mesh, light, far, pennant, grow, up, frame, wall, pol, add, path, noise3 } from './towers.mjs';
 const { sin, cos, PI, abs, max, min, hypot, floor } = Math;
 const IRON = '#3b4770', DARK = '#242c49', STEEL = '#9fb0d8', BRASS = '#dca440', [HOT, CORE, DEEP] = GLOW.iron;
+const TT = (n, size, o) => T(n, size, { dye: { a: [IRON, DARK, '#55648f', '#6f80b0', '#7284b4'], b: [STEEL, '#cfdcff', '#8fa2d6'], c: [BRASS, '#9a7a44', '#eaa840'], g: [HOT, CORE, DEEP] }, ...o }); // what a skin may change: main body, second colour, trim, light
 const forged = key((x, y, z) => 0.006 * noise3(x * 9, y * 9, z * 9), 1);
 const iron = (gl = 0.5, o) => metal(gl, { disp: forged, ...o });
 
 // ---- Breakwater: four iron mines lashed into a wall ----
 function breakwater() {
-  const s = T('breakwater', 2.2, { e: 1.9 }), K = [[-1.12, 0.03, 1.02], [-0.375, -0.05, 1.20], [0.375, 0.05, 1.15], [1.12, -0.03, 1.00]];
+  const s = TT('breakwater', 2.2, { e: 1.9 }), K = [[-1.12, 0.03, 1.02], [-0.375, -0.05, 1.20], [0.375, 0.05, 1.15], [1.12, -0.03, 1.00]];
   grow(s, ['root', [0, 0.6, 0.3]], ['root', [0, 0.2, 0]], ['root', [0, 1.3, 0]]); s.bone('float', 'up3', [0, 1.95, 0]);
   const b = s.part(IRON, iron(0.5, { res: 0.022, cw: 0.05, nolod: 1, cf: key((x, y, z, c) => { for (const [X, Z] of K) if (hypot(x - X, z - Z) > 0.374 && abs(x - X) < 0.45) return [0.80, 0.58, 0.24]; return c; }, 2) }));
   for (const [x, z, h] of K) b.lat([x, 0, z], [[0, 0], [0.30, 0], [0.345, 0.16 * h], [0.392, 0.19 * h], [0.392, 0.27 * h], [0.362, 0.29 * h], [0.366, 0.42 * h], [0.318, 0.45 * h], [0.318, 0.56 * h], [0.364, 0.59 * h], [0.356, 0.73 * h], [0.386, 0.75 * h], [0.386, 0.83 * h], [0.335, 0.86 * h], [0.27, h], [0, h]], 0.004);
@@ -31,7 +32,7 @@ function breakwater() {
 
 // ---- Harpoon Gun: an iron narwhal; the bolt on its brow is its tusk ----
 function harpoon() {
-  const s = T('harpoon', 2.3, { e: 1.2 }); s.bone('yaw', 'root', [0, 0.8, 0]).bone('pitch', 'yaw', [0, 1.3, 0]).bone('tail', 'pitch', [0, 1.37, -0.56]).bone('bolt', 'pitch', [0, 1.56, 0]).bone('bowL', 'pitch', [0.14, 1.34, 0.28]).bone('bowR', 'pitch', [-0.14, 1.34, 0.28]);
+  const s = TT('harpoon', 2.3, { e: 1.2 }); s.bone('yaw', 'root', [0, 0.8, 0]).bone('pitch', 'yaw', [0, 1.3, 0]).bone('tail', 'pitch', [0, 1.37, -0.56]).bone('bolt', 'pitch', [0, 1.56, 0]).bone('bowL', 'pitch', [0.14, 1.34, 0.28]).bone('bowR', 'pitch', [-0.14, 1.34, 0.28]);
   grow(s, ['pitch', [0, 1.4, 0]], ['pitch', [0, 1.4, -0.1]], ['pitch', [0, 1.7, -0.4]]);
   const A = [PI, PI + 2.094, PI - 2.094], legs = s.part(DARK, iron(0.45, { k: 0.05, res: 0.02 })).con([0, 0.52, 0], [0, 0.74, 0], 0.13, 0.19, 0.02);
   for (const a of A) legs.tube([pol(a, 0.06, 0.66), pol(a, 0.34, 0.60), pol(a, 0.56, 0.30), pol(a, 0.60, 0.05)], 0.10, 0.06, { seg: 9 }).ell(pol(a, 0.64, 0.05), [0.11, 0.06, 0.11]);
@@ -62,7 +63,7 @@ function harpoon() {
 
 // ---- Grapeshot: a sea beast's head, all jaw, with a fire in its throat ----
 function scatter() {
-  const s = T('scatter', 2.0); s.bone('yaw', 'root', [0, 0.35, 0]).bone('pitch', 'yaw', [0, 0.80, -0.05]).bone('wheelL', 'yaw', [0.50, 0.36, -0.02]).bone('wheelR', 'yaw', [-0.50, 0.36, -0.02]);
+  const s = TT('scatter', 2.0); s.bone('yaw', 'root', [0, 0.35, 0]).bone('pitch', 'yaw', [0, 0.80, -0.05]).bone('wheelL', 'yaw', [0.50, 0.36, -0.02]).bone('wheelR', 'yaw', [-0.50, 0.36, -0.02]);
   grow(s, ['pitch', [0, 0.95, -0.1]], ['pitch', [0, 0.95, -0.1]], ['yaw', [0, 1.35, 0]]); s.bone('halo', 'up3', [0, 1.35, 0]);
   s.part(DARK, iron(0.45, { bone: 'yaw', k: 0.04, res: 0.02 })).box([0.30, 0.50, -0.12], [0.065, 0.24, 0.48], 0.04, { mx: 1, rot: [12, 0, 0] }).box([0, 0.34, -0.02], [0.44, 0.075, 0.10], 0.03).box([0, 0.26, -0.50], [0.30, 0.07, 0.10], 0.03);
   for (const [x, q] of SIDES) { mesh(s, { bone: 'wheel' + q, mat: 'metal', gl: 0.55, me: 0.62 }, (m, hi) => { const F = frame([0.50 * x, 0.36, -0.02], 0, 0, 90); m.lathe([0, 0, 0], [[0, 0.055], [0.20, 0.055], [0.235, 0.085], [0.36, 0.085], [0.36, -0.085], [0.235, -0.085], [0.20, -0.055], [0, -0.055]].slice(hi ? 0 : 3, hi ? 8 : 5), hi ? 12 : 8, (t, u, i) => !hi || i > 1 && i < 6 ? '#52628f' : DARK, { F }); if (!hi) m.disc(frame([0.585 * x, 0.36, -0.02], 0, 0, -90 * x), 0.34, 7, '#3b4770'); if (hi) for (let i = 0; i < 6; i++) { const a = i * PI / 3; m.gem(F === 0 ? F : (X, Y, Z) => F(sin(a) * 0.36 + X, Y, cos(a) * 0.36 + Z), 0.05, 0.10, 0.10, 4, ['#ffe2a0', BRASS, '#a8701c']); } }); light(s, 'wheel' + q, (m, hi) => m.gem(frame([0.56 * x, 0.36, -0.02], 0, 0, 90), 0.12, 0.06, 0.06, hi ? 6 : 4, [CORE, HOT, DEEP])); }
@@ -91,7 +92,7 @@ function scatter() {
 
 // ---- Chain Capstan: three anchors on tentacles of iron ----
 function capstan() {
-  const s = T('capstan', 2.6, { e: 1.3 }); s.bone('spin', 'root', [0, 0.9, 0]); grow(s, ['spin', [0, 1.28, 0]], ['spin', [0, 0.78, 0]], ['spin', [0, 1.9, 0]]); s.bone('halo2', 'up3', [0, 2.06, 0]);
+  const s = TT('capstan', 2.6, { e: 1.3 }); s.bone('spin', 'root', [0, 0.9, 0]); grow(s, ['spin', [0, 1.28, 0]], ['spin', [0, 0.78, 0]], ['spin', [0, 1.9, 0]]); s.bone('halo2', 'up3', [0, 2.06, 0]);
   s.part(DARK, iron(0.45, { k: 0.03, res: 0.022 })).con([0, 0, 0], [0, 0.17, 0], 0.66, 0.58, 0.03).tube([pol(0.52, 0.40, 0.16), pol(0.52, 0.64, 0.20), pol(0.52, 0.80, 0.03)], 0.09, 0.03, { rep: { n: 6 }, seg: 6 }); light(s, 'root', (m, hi) => m.lathe([0, 0, 0], [[0.50, 0.172], [0.47, 0.20], [0.40, 0.172]], hi ? 18 : 10, (t) => t === 0.5 ? CORE : HOT));
   s.part(IRON, iron(0.55, { bone: 'spin', k: 0.02, res: 0.02, cw: 0.05, cf: key((x, y, z, c) => hypot(x, z) > 0.445 && y > 1.2 && y < 1.36 ? c : y > 1.36 && hypot(x, z) > 0.33 ? [0.80, 0.58, 0.24] : c, 4) })).lat([0, 0, 0], [[0, 0.20], [0.36, 0.20], [0.30, 0.32], [0.215, 0.60], [0.23, 0.94], [0.36, 1.12], [0.46, 1.17], [0.46, 1.39], [0.39, 1.45], [0.20, 1.50], [0.15, 1.62], [0, 1.66]], 0.008).box(pol(0, 0.25, 0.66), [0.045, 0.34, 0.07], 0.02, { rep: { n: 6 } });
   light(s, 'spin', (m, hi) => { for (let i = 0; i < 9; i++) { const F = wall(i * 2 * PI / 9, 0.47, 1.28), q = [F(0.08, 0.06), F(-0.08, 0.06), F(-0.08, -0.06), F(0.08, -0.06)]; m.poly(q, [CORE, CORE, HOT, HOT], [0, 1.28, 0]); } for (let i = 0; i < 6; i++) { const F = wall((i + 0.5) * PI / 3, 0.235, 0.72); if (hi) m.sign(F, ['anchor', 'wave', 'hook'][i % 3], 0.26, 0.045, HOT); else m.poly([F(0.04, 0.12), F(-0.04, 0.12), F(-0.04, -0.12), F(0.04, -0.12)], HOT, [0, 0.72, 0]); } m.gem(frame([0, 1.72, 0]), 0.13, 0.20, 0.12, hi ? 6 : 4, [CORE, HOT, DEEP]); });

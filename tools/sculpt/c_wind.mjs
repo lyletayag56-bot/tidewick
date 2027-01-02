@@ -2,11 +2,12 @@
 import { T, metal, gloss, GLOW, SIDES, key, lump, sm, hex, mixc, mesh, light, pennant, grow, up, frame, wall, pol, add, path, noise3 } from './towers.mjs';
 const { sin, cos, PI, abs, max, min, hypot, atan2, sqrt } = Math, TAU = 2 * PI;
 const VERM = '#d2301e', DEEPV = '#8a1a14', PAPER = '#ffe2cf', BAM = '#d6ac5e', INDIGO = '#3448a8', BRASS = '#eaa840', [HOT, CORE, DEEP] = GLOW.wind, PINK = ['#ff9cc0', CORE, HOT];
+const TT = (n, size, o) => T(n, size, { dye: { a: [VERM, DEEPV, INDIGO], b: [PAPER], c: [BRASS, BAM], g: [HOT, CORE, DEEP, ...PINK] }, ...o }); // what a skin may change: main body, second colour, trim, light
 const cane = (o) => ({ mat: 'none', gl: 0.6, disp: key((x, y, z) => 0.012 * max(0, cos(y * 17) * 12 - 11), 1), ...o }), lit = (o) => ({ mat: 'paper', gl: 0.2, em: 0.20, noao: 1, ...o });
 
 // ---- Pinwheel Post: a paper flower as tall as its maker ----
 function pinwheel() {
-  const s = T('pinwheel', 2.4, { e: 1.3 }); s.bone('yaw', 'root', [0, 1.3, 0]).bone('spin', 'yaw', [0, 1.62, 0.30]); grow(s, ['spin', [0, 1.62, 0.30]], ['spin', [0, 1.62, 0.24]], ['yaw', [0, 1.5, 0]]); s.bone('halo', 'up3', [0, 1.0, 0]);
+  const s = TT('pinwheel', 2.4, { e: 1.3 }); s.bone('yaw', 'root', [0, 1.3, 0]).bone('spin', 'yaw', [0, 1.62, 0.30]); grow(s, ['spin', [0, 1.62, 0.30]], ['spin', [0, 1.62, 0.24]], ['yaw', [0, 1.5, 0]]); s.bone('halo', 'up3', [0, 1.0, 0]);
   const p = s.part(BAM, cane({ k: 0.03, res: 0.018 })).cap([0, 0.12, 0], [0, 1.42, 0], 0.085, 0.065); for (let i = 0; i < 3; i++) { const a = PI + i * TAU / 3; p.tube([pol(a, 0.06, 0.78), pol(a, 0.18, 0.44), pol(a, 0.44, 0.06)], 0.055, 0.05, { seg: 7 }); } s.part(VERM, gloss(0.9, { res: 0.02 })).lat([0, 0, 0], [[0.30, 0], [0.54, 0], [0.56, 0.06], [0.48, 0.12], [0.34, 0.12]], 0.012); mesh(s, { mat: 'rope', gl: 0.2 }, (m, hi) => { for (const y of [0.74, 0.80, 0.86]) m.ring(frame([0, y, 0]), 0.088, 0.030, hi ? 9 : 5, hi ? 4 : 3, '#fff0d8'); });
   light(s, 'root', (m, hi) => m.lathe([0, 0, 0], [[0.47, 0.125], [0.42, 0.145], [0.36, 0.125]], hi ? 16 : 8, CORE));
   // body: a little paper bird that holds the flower in its beak; its tail is what you see from behind
@@ -27,7 +28,7 @@ function pinwheel() {
 
 // ---- Bellows Fan: a puff-cheeked wind, straight off an old sea chart ----
 function bellows() {
-  const s = T('bellows', 2.1, { e: 1.3 }); s.bone('yaw', 'root', [0, 0.4, 0]).bone('lid', 'yaw', [0, 0.72, 0.30]); grow(s, ['yaw', [0, 1.0, 0.5]], ['yaw', [0, 0.95, 0.1]], ['yaw', [0, 1.8, 0.2]]); s.bone('halo', 'up3', [0, 1.98, 0]);
+  const s = TT('bellows', 2.1, { e: 1.3 }); s.bone('yaw', 'root', [0, 0.4, 0]).bone('lid', 'yaw', [0, 0.72, 0.30]); grow(s, ['yaw', [0, 1.0, 0.5]], ['yaw', [0, 0.95, 0.1]], ['yaw', [0, 1.8, 0.2]]); s.bone('halo', 'up3', [0, 1.98, 0]);
   s.part(VERM, gloss(0.9, { res: 0.021, k: 0.03, cf: key((x, y, z, c) => y < 0.05 || y > 0.135 ? [0.34, 0.08, 0.08] : c, 1) })).lat([0, 0, 0], [[0, 0], [0.60, 0], [0.64, 0.07], [0.58, 0.14], [0.30, 0.16], [0.22, 0.34], [0.28, 0.40], [0, 0.40]], 0.01); light(s, 'root', (m, hi) => m.lathe([0, 0, 0], [[0.50, 0.15], [0.44, 0.175], [0.38, 0.155]], hi ? 18 : 9, CORE));
   // lit paper folds between two lacquer boards
   s.part('#ff8aa4', { bone: 'yaw', mat: 'paper', em: 0.42, gl: 0.2, noao: 1, cn: 0, jb: 0.22, k: 0.04, res: 0.024, err: 0.006, cf: key((x, y, z) => mixc([1, 0.80, 0.72], [1, 0.20, 0.42], sm(0.2, 0.9, 0.5 + 0.5 * cos(y * 48))), 2), disp: key((x, y) => 0.030 * sin(y * 48), 3) }).ell([0, 0.66, -0.30], [0.42, 0.24, 0.50]).ell([0, 0.94, -0.34], [0.42, 0.24, 0.50], { bone: 'lid' });
@@ -45,7 +46,7 @@ function bellows() {
 
 // ---- Chime Mast: glass reeds under a turning parasol ----
 function chime() {
-  const s = T('chime', 2.8, { e: 1.3 }); s.bone('vane', 'root', [0, 2.42, 0]).bone('ch', 'root', [0, 2.10, 0]); grow(s, ['ch', [0, 1.7, 0]], ['ch', [0, 2.3, 0]], ['root', [0, 1.5, 0]]); s.bone('halo2', 'up3', [0, 1.3, 0]);
+  const s = TT('chime', 2.8, { e: 1.3 }); s.bone('vane', 'root', [0, 2.42, 0]).bone('ch', 'root', [0, 2.10, 0]); grow(s, ['ch', [0, 1.7, 0]], ['ch', [0, 2.3, 0]], ['root', [0, 1.5, 0]]); s.bone('halo2', 'up3', [0, 1.3, 0]);
   const p = s.part(BAM, cane({ k: 0.03, res: 0.02 })).cap([0, 0.10, 0], [0, 2.44, 0], 0.085, 0.05); for (let i = 0; i < 4; i++) { const a = (i + 0.5) * PI / 2; p.tube([pol(a, 0.05, 0.66), pol(a, 0.16, 0.36), pol(a, 0.42, 0.06)], 0.05, 0.05, { seg: 6 }); } s.part(VERM, gloss(0.9, { res: 0.021 })).lat([0, 0, 0], [[0.28, 0], [0.52, 0], [0.54, 0.06], [0.46, 0.12], [0.32, 0.12]], 0.012); light(s, 'root', (m, hi) => m.lathe([0, 0, 0], [[0.45, 0.125], [0.40, 0.145], [0.34, 0.125]], hi ? 16 : 8, CORE)); mesh(s, { mat: 'rope', gl: 0.2 }, (m, hi) => { for (const y of [0.62, 0.68]) m.ring(frame([0, y, 0]), 0.09, 0.030, hi ? 9 : 5, hi ? 4 : 3, '#fff0d8'); });
   const parasol = (m, hi, R, y, h, n, cols) => { const P = (i, r, yy) => pol(i / n * TAU, r, yy); for (let i = 0; i < n; i++) { const c = hex(cols[i % cols.length]), top = [0, y + h, 0], a = P(i, R * 0.55, y + h * 0.58), b = P(i + 1, R * 0.55, y + h * 0.58), d = P(i, R, y), e = P(i + 1, R, y), mid = pol((i + 0.5) / n * TAU, R * 0.965, y + 0.025); const o = [0, y - 1, 0]; m.poly([top, a, b], mixc(c, [1, 1, 1], 0.10), o).poly([a, d, mid, e, b], c, o); const u = [0, y + 2, 0], k = mixc(c, [1, 0.45, 0.5], 0.5), dn = (q) => [q[0], q[1] - 0.02, q[2]]; if (hi) m.poly([dn(top), dn(d), dn(mid), dn(e)], k, u); } };
   mesh(s, lit({ bone: 'ch', em: 0.24 }), (m, hi) => parasol(m, hi, 0.86, 1.98, 0.36, hi ? 12 : 8, [VERM, PAPER]));
@@ -66,7 +67,7 @@ const ray = (m, F, k, a = VERM, b = PAPER, c = DEEPV, d = '#ff5a78') => { const 
 const rayLight = (m, F, k, hi = 1) => { const E = (p) => F(p[0] * k, p[1] * k, 0.16 * p[0] * p[0] * k); for (let i = 0; i < RIM.length; i += hi ? 1 : 2) m.rod(E(RIM[i]), E(RIM[(i + (hi ? 1 : 2)) % RIM.length]), 0.018 * sqrt(k), 0.018 * sqrt(k), 3, HOT); for (const q of [1, -1]) for (const [x] of SIDES) m.plate((X, Y, Z) => F((0.15 + X) * x * k, (0.34 + Y) * k, (q * 0.055 + Z) * k), [[-0.08, -0.04], [0.02, 0.07], [0.15, 0.10], [0.09, -0.02], [0, -0.07]], 0.014, CORE, 0); };
 // ---- Kite Sentry: the reel, the watch kite and its chicks ----
 function kitepost() {
-  const s = T('kitepost', 2.0, { e: 1.25 }); s.bone('reel', 'root', [0, 0.74, 0]); grow(s, ['root', [0, 0.9, 0]], ['root', [0, 0.9, 0]], ['root', [0, 1.4, -0.3]]); s.bone('float', 'up2', [0, 1.6, 0]).bone('halo', 'up3', [0, 1.72, -0.30]);
+  const s = TT('kitepost', 2.0, { e: 1.25 }); s.bone('reel', 'root', [0, 0.74, 0]); grow(s, ['root', [0, 0.9, 0]], ['root', [0, 0.9, 0]], ['root', [0, 1.4, -0.3]]); s.bone('float', 'up2', [0, 1.6, 0]).bone('halo', 'up3', [0, 1.72, -0.30]);
   s.part(VERM, gloss(0.9, { res: 0.02, k: 0.04, cf: key((x, y, z, c) => y < 0.045 || (y > 0.125 && y < 0.165) ? [0.34, 0.08, 0.08] : c, 3) })).lat([0, 0, 0], [[0, 0], [0.54, 0], [0.58, 0.07], [0.50, 0.15], [0, 0.17]], 0.012).ext([0.34, 0.52, 0], [[-0.24, -0.40], [0.24, -0.40], [0.13, 0.05], [0.12, 0.30], [0, 0.40], [-0.12, 0.30], [-0.13, 0.05]], 0.055, 0.03, { rot: [0, 90, 0], mx: 1 }); light(s, 'root', (m, hi) => m.lathe([0, 0, 0], [[0.48, 0.15], [0.43, 0.175], [0.37, 0.16]], hi ? 16 : 8, CORE));
   light(s, 'reel', (m, hi) => m.lathe([0, 0, 0], [[0.18, -0.19], [0.235, -0.13], [0.20, -0.06], [0.245, 0], [0.20, 0.06], [0.235, 0.13], [0.18, 0.19]], hi ? 12 : 7, (t, u, i) => i % 2 ? HOT : CORE, { F: (x, y, z) => [y, 0.74 + x, z] })); mesh(s, gloss(0.9, { bone: 'reel' }), (m, hi) => { const n = hi ? 14 : 8; for (const [x] of SIDES) { m.lathe([0, 0, 0], [[0, 0.19 * x], [0.33, 0.19 * x], [0.35, 0.225 * x], [0.33, 0.26 * x], [0, 0.26 * x]], n, (t, u, i, j) => i > 2 && j % 2 ? PAPER : VERM, { F: (X, Y, Z) => [Y, 0.74 + X, Z] }); } m.rod([-0.46, 0.74, 0], [0.50, 0.74, 0], 0.035, 0.035, hi ? 6 : 4, BRASS).rod([0.48, 0.74, 0], [0.48, 1.00, 0], 0.03, 0.03, 4, BRASS).gem(frame([0.50, 1.03, 0]), 0.06, 0.07, 0.07, 5, PINK); });
   // the spare waits on a stand of cane
@@ -81,7 +82,7 @@ function kitepost() {
 }
 // the kite that hunts
 function kitefly() {
-  const s = T('kitefly', 2.0, { ground: false }); s.bone('t1', 'root', [0, -0.62, 0]).bone('t2', 't1', [0, -1.10, 0]); const F = (x, y, z) => [x, y, z];
+  const s = TT('kitefly', 2.0, { ground: false }); s.bone('t1', 'root', [0, -0.62, 0]).bone('t2', 't1', [0, -1.10, 0]); const F = (x, y, z) => [x, y, z];
   mesh(s, { mat: 'paper', gl: 0.25, em: 0.24 }, (m) => ray(m, F, 1)); light(s, 'root', (m, hi) => { rayLight(m, F, 1, hi); if (hi) for (const q of [1, -1]) for (const [x] of SIDES) m.blade([[0.20 * x, 0.06, q * 0.05 + 0.01], [0.46 * x, 0.12, q * 0.03 + 0.03], [0.76 * x, 0.10, q * 0.02 + 0.09]], (t) => 0.04 * (1 - t) + 0.006, () => 0.01, 3, CORE, HOT); });
   for (const [b, y0, y1, c] of [['t1', -0.62, -1.10, '#ff7a9a'], ['t2', -1.10, -1.66, PAPER]]) { mesh(s, { mat: 'paper', bone: b, gl: 0.2, em: 0.4 }, (m) => { for (const [x] of SIDES) m.plate((X, Y, Z) => [x * (0.03 + X), y0 - 0.20 + Y, Z], [[0, 0.03], [0.17, 0.10], [0.13, 0], [0.17, -0.10], [0, -0.03]], 0.008, c, HOT); }); light(s, b, (m) => m.rod([0, y0, 0], [0, y1, 0], 0.014, 0.012, 3, HOT)); } light(s, 't2', (m) => m.gem(frame([0, -1.72, 0]), 0.05, 0.08, 0.12, 5, PINK)); return s;
 }

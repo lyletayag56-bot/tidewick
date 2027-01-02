@@ -115,6 +115,9 @@ const vec3 ELC[8] = vec3[8](vec3(.5, .9, 2.4), vec3(2.6, .9, .15), vec3(.2, 2.2,
 #ifdef MURK
 uniform vec3 uVein;
 #endif
+#ifdef COAT
+uniform vec3 uCoatB, uCoatG; uniform vec2 uCoatK; // the set's finish on contraptions: second colour, light, [brightness of the main colour, 1 = a wall]
+#endif
 const float BAY[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);
 void main() {
   { float nd = length(cameraPosition - vW); if (nd < 2.1 && uNear > .5) { ivec2 q = ivec2(gl_FragCoord.xy) & 3; if ((nd - .75) / 1.35 * 16. < BAY[q.x + q.y * 4] + .5) discard; } }
@@ -134,9 +137,30 @@ void main() {
   if (m > 0 && code < 64) { vec2 t = detail(m, ax, vO, no, uDs); vec3 n2 = normalize(no + detN); vec3 r0 = normalize(vR0), r1 = normalize(vR1); s.n = normalize(r0 * n2.x + r1 * n2.y + cross(r0, r1) * n2.z); float av = (t.x - .5) * M_AS[m]; s.alb *= max(.12, 1. + av * 1.7); s.rough = clamp(s.rough + (t.y - .5) * .75, .05, 1.); }
   if (m == 3) { float wear = sat(cav * 1.6); if (s.metal > .5) { s.alb = mix(s.alb, s.alb * 1.5 + .06, wear * .7); s.rough = mix(s.rough, .24, wear * .6); } else { float ch = smoothstep(.62, .78, wear * .62 + vnoise(vO.xy * 31. + vO.z * 27.) * .34 + vnoise(vO.zy * 9.) * .14); s.alb = mix(s.alb, vec3(.42, .43, .47), ch); s.metal = ch; s.rough = mix(s.rough, .34, ch); } s.alb *= 1. - sat(-cav) * .5; }
   else if (m == 1 || m == 15) { s.sheen = .9; s.wrap = .18; s.alb *= 1. + cav * .22; } else if (m == 5) { s.wrap = .38; s.thru = .10; } else if (m == 6) { s.hair = 1.; s.wrap = .2; vec3 u = normalize(vR1); s.T = normalize(cross(s.ng, cross(u, s.ng)) + 1e-4); } else if (m == 12) { s.wrap = .3; s.thru = .60; s.rim *= .4; if (code < 64 && dot(s.ng, cameraPosition - vW) < 0.) { s.n = -s.n; s.ng = -s.ng; } } else if (m == 13) { s.wrap = .4; s.thru = .3; } else s.alb *= 1. + cav * .25;
+  #ifdef COAT
+  float slot = em < -.002 ? floor(-em * 127. + .5) : 0.; em = max(em, 0.); vec3 glo = vec3(0.); float cnv = sat(dot(s.ng, normalize(cameraPosition - vW)));
+  #if COAT == 1
+  if (slot > .5 && slot < 1.5) { // deckchair stripes on a pool toy, with a welded seam between them
+    float rr = max(length(vO.xz), .05), u = uCoatK.y > .5 ? vO.x * 3.6 : atan(vO.x, vO.z) * 1.27324, w = uCoatK.y > .5 ? fwidth(vO.x) * 7. : length(fwidth(vO.xz)) / rr * 2.6, e = abs(fract(u) - .5) * 2.; w = clamp(w, .004, .5); float st = smoothstep(.5 - w, .5 + w, e);
+    s.alb = mix(s.alb, uCoatB * clamp(lum(s.alb) / uCoatK.x, .5, 1.2), st); s.alb *= 1. - .30 * smoothstep(.05 + w, .0, abs(e - .5)); s.rough = .12; }
+  if (slot > .5 && slot < 2.5) s.rim += .35;
+  #elif COAT == 2
+  { // old ice under new snow: snow lies on whatever faces up, and a few grains of it catch the light
+    float up = s.ng.y + (vnoise(vW.xz * 5.) - .5) * .5 + (vnoise(vO.xy * 15. + vO.z * 11.) - .5) * .3, sn = smoothstep(.40, .60, up) * step(em, .3); if (slot > .5 && slot < 1.5) { float q = vnoise(vO.xy * 4.3 + vO.z * 3.1) * .7 + vnoise(vO.zy * 9.) * .3; s.alb = mix(s.alb, vec3(.62, .82, 1.), .30 * (1. - cnv)) + .30 * smoothstep(.028, .0, abs(q - .5)); glo += uCoatG * (.05 + .30 * pow(1. - cnv, 2.)); }
+    s.alb = mix(s.alb, vec3(.80, .88, 1.), sn); s.rough = mix(s.rough, .85, sn); s.metal *= 1. - sn; s.n = normalize(mix(s.n, s.ng, sn * .8)); vec2 gc = floor(vW.xz * 70.) + floor(vW.y * 70.) * 7.; glo += vec3(1.6, 1.9, 2.3) * sn * step(.988, hash12(gc)) * sat(sin(uTime * 2.2 + hash12(gc + 9.) * 40.) * 2. - .8); }
+  #elif COAT == 3
+  if (slot > .5 && slot < 2.5) { // a hide from the deep: it shifts colour as you walk round it, and carries its own stars
+    s.alb *= mix(vec3(1.), .75 + .75 * cos(6.2832 * (cnv * .8 + vec3(.0, .33, .67))), .55 * sat(1.1 - lum(s.alb) * 2.2)); vec2 q = (abs(no.y) > .7 ? vO.xz : vec2(atan(vO.x, vO.z) * max(length(vO.xz), .2), vO.y)) * 7.5; vec2 ce = floor(q); float h = hash12(ce); vec2 o = .5 + (hash22(ce) - .5) * .5; float ra = .10 + .17 * hash12(ce + 3.), d = length(fract(q) - o), w = max(fwidth(d), .01);
+    if (h > .42 && w < .4) glo += uCoatG * (smoothstep(ra + w, ra - w, d) * (.75 + .55 * sin(uTime * 1.6 + h * 30.)) + .18 * smoothstep(ra * 2.6, ra, d)); glo += uCoatG * .16 * pow(1. - cnv, 3.); }
+  #endif
+  #endif
   s.alb = mix(s.alb, vec3(.55, .85, 1.) * (lum(s.alb) * .7 + .4), vFx.y * .75); s.rough = mix(s.rough, .12, vFx.y * .8);
   float wet = sat((uWater + .22 - vW.y) * 3.5) * uWet; s.alb *= 1. - .42 * wet; s.rough = mix(s.rough, .16, wet * .85);
-  vec3 c = lightSurf(s, vW, cameraPosition); c = mix(c, vC.rgb * 2.7, em); float fr = pow(1. - sat(dot(s.ng, normalize(cameraPosition - vW))), 2.);
+  vec3 c = lightSurf(s, vW, cameraPosition); c = mix(c, vC.rgb * 2.7, em);
+  #ifdef COAT
+  c += glo * (1. - em);
+  #endif
+  float fr = pow(1. - sat(dot(s.ng, normalize(cameraPosition - vW))), 2.);
   c = mix(c, c * 1.9 + vec3(.62, .50, .40), vFx.x * (.42 + .58 * fr)); // a hit flares, it doesn't bleach
   if (vFx.w > 0.) c += vec3(2.4, .8, .12) * vFx.w * (.07 + fr * .8) * (.6 + .4 * vnoise(vO.xy * 8. - vec2(0., uTime * 5.))); else if (vFx.w < 0.) c += vec3(.2, 1.4, 1.3) * -vFx.w * fr * 1.4;
   #ifdef MURK

@@ -94,3 +94,24 @@ Balance: `tough` in `DIFFS` is the dial for the Murk's health (big ones take it 
 (`node test/career.mjs brigg,pip,sable,tansy+fathom 64 9`), because gear, glass and gifts pile up faster than a single voyage shows; then look at
 single levels with `node test/ladder.mjs 0-9 quay,kelp,rime,wrack 2`. `TUNE=1.2` in front scales health for that run only, `GAP` sets the bots' reaction time.
 No fight may last for ever: after 270 s a wave gains `fury`, throws and holds wear off, and the same Murk is only thrown three times.
+
+# Version 4, "Dressed for the Occasion"
+The player asked for skins, a private copy with endless money, a harder game with a partner, and the feel of a third clip: people with errands in the hub,
+a quest tracker, a chart while a map loads, an opening film, livelier animation. As before we take the ideas and make our own people, story and pictures.
+
+1. SKINS. A look is `<keeper>[_<set>][#<colour>]`, for example `brigg_deep#kelp`, and is also the name of the model. Names, prices and glows: `src/sim/looks.js`. What is owned and
+   worn: `looks` in the save, rules in `profile.js`. `src/render/looks.js` unpacks outfits only when somebody wears them and recolours them by slot (a main cloth, b second,
+   c trim, g glow; eyes and skin never). Skins are for show: they never change a number. Every outfit must read from behind, where the camera is.
+   Sculpt one with `tools/sculpt/<set>_<keeper>.mjs`; `node tools/try.mjs <look> out.png` shows it from all sides and in motion. Three sets: Shore Leave, Rimeguard, Deepborn.
+2. ROOM. The page must stay under 16 MiB. Models are packed with one byte per triangle, 12-bit positions and octahedral normals (`tools/pack.mjs`, `src/render/assets.js`).
+3. CREWS. `CREW` in `data.js`: how many more Murk, how much tougher, how much harder they hit, for two, three and four Keepers. Alone nothing changes. Measure with
+   `node test/ladder.mjs 2,5,8 quay,wrack 2 2` (the last number is the crew). Computer pairs should win about half at the gear a player would have.
+4. WILD. After about five minutes in one wave the big Murk run wild (`wild` in `enemies.js`): they stop for nobody and walk over contraptions. Every wave ends.
+5. MOVEMENT. `src/render/hero.js`: whole-body key poses for every move (wind-up, strike, follow-through), a gait and idle habits for each Keeper, springs for hats, capes and hair,
+   blending between moves. Contraptions are set down from above, top half a beat after the bottom, and thump (`set` event).
+6. CAMERA SHOTS. `src/game/cine.js`: the flight down the Murk's road, a boss arriving, the last look, leaning in to talk, and the five-shot opening. Any key ends one. The
+   switch is in Settings (`shots`), and people who ask their system for less motion start with it off. Tests set `TW_STILL`.
+7. PEOPLE. `src/sim/story.js`: who they are, what they say, fourteen errands in order, and what each pays. An errand counts what the save already counts, so nothing has to be done twice.
+   Models in `tools/sculpt/folk.mjs`, places in `spots.folk` of `port.mjs`.
+8. THE OWNER'S COPY. `tools/build.mjs` also writes `dist/owner.html`, the same game with one flag. It adds the Tester tab and keeps the save from before testing. The public page drops the
+   flag's switches from any save it opens. Never publish it on the public site; it is git-ignored.

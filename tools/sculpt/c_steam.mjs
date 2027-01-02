@@ -2,13 +2,14 @@
 import { T, metal, gloss, GLOW, SIDES, key, lump, sm, hex, mixc, mesh, light, pennant, grow, up, frame, wall, pol, add, unit, path, noise3 } from './towers.mjs';
 const { sin, cos, PI, abs, max, min, hypot, atan2 } = Math, TAU = 2 * PI;
 const ORANGE = '#d4521a', AMBER = '#f0862e', STEEL = '#8d9bb8', BRIGHT = '#c8d6ee', DARK = '#2c3040', WHITE = '#f0e8dc', WOOD = '#8a5530', [HOT, CORE, DEEP] = GLOW.steam, H3 = [CORE, HOT, DEEP], FIRE = [HOT, CORE, DEEP];
+const TT = (n, size, o) => T(n, size, { dye: { a: [ORANGE, AMBER], b: [WHITE, WOOD], c: [STEEL, BRIGHT, DARK], g: [HOT, CORE, DEEP] }, ...o }); // what a skin may change: main body, second colour, trim, light
 const enamel = (o) => gloss(0.78, { res: 0.021, ...o }), steel = (o) => ({ mat: 'metal', gl: 0.6, me: 0.62, res: 0.021, ...o });
 const rivets = (m, pts, r = 0.022) => { for (const [x, y, z] of pts) m.gem(frame([x, y, z]), r, r, r, 4, [BRIGHT, STEEL, '#5a6680'], { belt: 0.5 }); };
 const stack = (m, hi, p, h, r, lean = [0, 0]) => { const n = hi ? 8 : 5, q = [p[0] + lean[0], p[1] + h, p[2] + lean[1]]; m.rod(p, q, r, r * 0.86, n, ORANGE, AMBER, { smooth: hi > 0 }).rod(add(q, [0, -0.02, 0]), add(q, [0, h * 0.16, 0]), r * 1.25, r * 1.25, n, STEEL, BRIGHT, { capA: 1 }); return add(q, [0, h * 0.16, 0]); };
 
 // ---- Rivet Repeater: a clownfish built in a shipyard, gatling for a mouth ----
 function rivet() {
-  const s = T('rivet', 2.1, { e: 1.25 }); s.bone('yaw', 'root', [0, 0.66, 0]).bone('pitch', 'yaw', [0, 1.28, 0]).bone('spin', 'pitch', [0, 1.28, 0.3]).bone('tail', 'pitch', [0, 1.30, -0.58]).bone('finL', 'pitch', [0.24, 1.14, 0.06]).bone('finR', 'pitch', [-0.24, 1.14, 0.06]); grow(s, ['pitch', [0, 1.5, -0.1]], ['pitch', [0, 1.28, 0.1]], ['pitch', [0, 1.5, -0.1]]); s.bone('spin2', 'up2', [0.52, 1.26, 0.2]).bone('spin3', 'up2', [-0.52, 1.26, 0.2]).bone('halo', 'up3', [0, 2.04, -0.20]);
+  const s = TT('rivet', 2.1, { e: 1.25 }); s.bone('yaw', 'root', [0, 0.66, 0]).bone('pitch', 'yaw', [0, 1.28, 0]).bone('spin', 'pitch', [0, 1.28, 0.3]).bone('tail', 'pitch', [0, 1.30, -0.58]).bone('finL', 'pitch', [0.24, 1.14, 0.06]).bone('finR', 'pitch', [-0.24, 1.14, 0.06]); grow(s, ['pitch', [0, 1.5, -0.1]], ['pitch', [0, 1.28, 0.1]], ['pitch', [0, 1.5, -0.1]]); s.bone('spin2', 'up2', [0.52, 1.26, 0.2]).bone('spin3', 'up2', [-0.52, 1.26, 0.2]).bone('halo', 'up3', [0, 2.04, -0.20]);
   const b = s.part(DARK, steel({ k: 0.03 })).lat([0, 0, 0], [[0, 0], [0.54, 0], [0.56, 0.08], [0.44, 0.15], [0.20, 0.20], [0.14, 0.34], [0.14, 0.56], [0.22, 0.64], [0, 0.64]], 0.01); for (let i = 0; i < 6; i++) b.ell(pol(i * PI / 3, 0.50, 0.05), [0.11, 0.07, 0.11]); light(s, 'root', (m, hi) => { m.lathe([0, 0, 0], [[0.36, 0.172], [0.30, 0.205], [0.24, 0.205]], hi ? 14 : 7, CORE); });
   s.part(STEEL, steel({ bone: 'yaw', k: 0.02 })).con([0, 0.64, 0], [0, 0.74, 0], 0.22, 0.18, 0.02).tube([[0.08, 0.72, -0.04], [0.30, 0.86, -0.04], [0.335, 1.28, -0.04]], 0.058, 0.066, { mx: 1, seg: 8 });
   // the fish: orange, with three white bands and a belly full of fire
@@ -28,7 +29,7 @@ function rivet() {
 
 // ---- Grabber Crane: one arm of something that is mostly still under the quay ----
 function grabber() {
-  const s = T('grabber', 2.8, { e: 1.15 }); s.bone('yaw', 'root', [0, 0.5, 0]).bone('arm', 'yaw', [0, 1.35, 0]).bone('claw', 'arm', [0, 2.35, 1.55]).bone('j0', 'claw', [0, 2.10, 1.55]).bone('j1', 'claw', [0, 2.10, 1.55]).bone('j2', 'claw', [0, 2.10, 1.55]); grow(s, ['arm', [0, 1.9, 0.8]], ['yaw', [0, 0.95, 0]], ['yaw', [0, 1.3, -0.3]]); s.bone('halo', 'up3', [0, 2.26, -0.30]).bone('pinL', 'up2', [0.80, 1.36, 0.22]).bone('pinR', 'up2', [-0.80, 1.36, 0.22]);
+  const s = TT('grabber', 2.8, { e: 1.15 }); s.bone('yaw', 'root', [0, 0.5, 0]).bone('arm', 'yaw', [0, 1.35, 0]).bone('claw', 'arm', [0, 2.35, 1.55]).bone('j0', 'claw', [0, 2.10, 1.55]).bone('j1', 'claw', [0, 2.10, 1.55]).bone('j2', 'claw', [0, 2.10, 1.55]); grow(s, ['arm', [0, 1.9, 0.8]], ['yaw', [0, 0.95, 0]], ['yaw', [0, 1.3, -0.3]]); s.bone('halo', 'up3', [0, 2.26, -0.30]).bone('pinL', 'up2', [0.80, 1.36, 0.22]).bone('pinR', 'up2', [-0.80, 1.36, 0.22]);
   const b = s.part(DARK, steel({ k: 0.05 })).con([0, 0.06, 0], [0, 0.44, 0], 0.36, 0.26, 0.03); for (let i = 0; i < 6; i++) { const a = (i + 0.5) * PI / 3; b.tube([pol(a, 0.22, 0.28), pol(a, 0.52, 0.40), pol(a, 0.66, 0.20), pol(a, 0.72, 0.02)], 0.085, 0.030, { seg: 7 }); } light(s, 'root', (m, hi) => { m.lathe([0, 0, 0], [[0.285, 0.40], [0.305, 0.44], [0.285, 0.48]], hi ? 14 : 7, CORE); if (hi) for (let i = 0; i < 6; i++) { const a = (i + 0.5) * PI / 3; m.gem(frame(pol(a, 0.53, 0.46)), 0.05, 0.05, 0.05, 5, H3); } });
   // cab: a crab's shell with a stove in it
   s.part(ORANGE, enamel({ bone: 'yaw', k: 0.05, g2: [0.9, 1.35, AMBER] })).ell([0, 0.92, -0.10], [0.44, 0.36, 0.42]).ell([0, 1.16, 0.02], [0.28, 0.20, 0.26]); mesh(s, steel({ bone: 'yaw' }), (m, hi) => { m.ring(frame([0, 0.90, -0.10]), 0.445, 0.035, hi ? 18 : 9, hi ? 4 : 3, STEEL, { wide: 0.9 }); m.rod([0, 0.48, 0], [0, 0.62, 0], 0.27, 0.27, hi ? 10 : 6, STEEL); for (const [x] of SIDES) { m.plate((X, Y, Z) => [0.24 * x + Z, 1.26 + Y, X], [[-0.17, -0.18], [0.17, -0.18], [0.10, 0.20], [-0.10, 0.20]], 0.035, STEEL, '#56627e'); m.rod([0.20 * x, 1.35, 0], [0.33 * x, 1.35, 0], 0.085, 0.085, hi ? 8 : 5, BRIGHT, BRIGHT, { cap: 1 }); } });
@@ -45,7 +46,7 @@ function grabber() {
 
 // ---- Boiler Ward: a tortoise with a boiler for a back ----
 function ward() {
-  const s = T('ward', 2.3, { e: 1.25 }); s.bone('head', 'root', [0, 0.36, 0.44]).bone('dome', 'root', [0, 1.15, 0]).bone('valve', 'root', [0.50, 0.74, 0.30]); grow(s, ['root', [0, 0.9, 0]], ['root', [0, 0.9, 0]], ['root', [0, 1.7, 0]]); s.bone('halo', 'up2', [0, 0.9, 0]).bone('halo2', 'up3', [0, 1.9, 0]);
+  const s = TT('ward', 2.3, { e: 1.25 }); s.bone('head', 'root', [0, 0.36, 0.44]).bone('dome', 'root', [0, 1.15, 0]).bone('valve', 'root', [0.50, 0.74, 0.30]); grow(s, ['root', [0, 0.9, 0]], ['root', [0, 0.9, 0]], ['root', [0, 1.7, 0]]); s.bone('halo', 'up2', [0, 0.9, 0]).bone('halo2', 'up3', [0, 1.9, 0]);
   const b = s.part(STEEL, steel({ k: 0.05, g2: [0.0, 0.3, '#a8b6d2'] })).ell([0, 0.30, 0], [0.56, 0.17, 0.56]); for (const [x] of SIDES) for (const z of [0.38, -0.38]) b.cap([0.36 * x, 0.26, z * 0.9], [0.455 * x, 0.10, z * 1.10], 0.125, 0.110); s.part(STEEL, steel({ bone: 'head', k: 0.05, g2: [0.3, 0.6, '#a8b6d2'] })).ell([0, 0.46, 0.63], [0.145, 0.135, 0.17]).cap([0, 0.34, 0.44], [0, 0.44, 0.57], 0.12, 0.12).ell([0, 0.405, 0.77], [0.125, 0.022, 0.10], { op: 'sub', k: 0.01 }); b.cap([0, 0.24, -0.50], [0, 0.20, -0.70], 0.07, 0.02);
   // the fire shows between the plates
   light(s, 'root', (m, hi) => { const n = hi ? 16 : 9; m.lathe([0, 0, 0], [[0.60, 0.33], [0.575, 0.52], [0.475, 0.74], [0.30, 0.90], [0.14, 0.965]], n, (t) => t < 0.5 ? HOT : CORE, { smooth: true }); }); light(s, 'head', (m) => { for (const [x] of SIDES) m.gem(frame([0.085 * x, 0.52, 0.745], 60, 20 * x), 0.040, 0.035, 0.02, 5, ['#ffe0a0', CORE, HOT]); });
@@ -63,7 +64,7 @@ function ward() {
 
 // ---- Barrel Chute: a steel whale that will not keep anything down ----
 function chute() {
-  const s = T('chute', 2.5, { e: 1.25 }); s.bone('yaw', 'root', [0, 0, 0]).bone('gate', 'yaw', [0, 1.28, 0.58]).bone('b0', 'yaw', [0, 1.0, 0.26]); grow(s, ['yaw', [0, 1.1, 0]], ['yaw', [0, 1.5, -0.8]], ['yaw', [0, 1.9, -0.7]]); s.bone('halo', 'up3', [0, 2.62, -0.78]);
+  const s = TT('chute', 2.5, { e: 1.25 }); s.bone('yaw', 'root', [0, 0, 0]).bone('gate', 'yaw', [0, 1.28, 0.58]).bone('b0', 'yaw', [0, 1.0, 0.26]); grow(s, ['yaw', [0, 1.1, 0]], ['yaw', [0, 1.5, -0.8]], ['yaw', [0, 1.9, -0.7]]); s.bone('halo', 'up3', [0, 2.62, -0.78]);
   // each side is the whale in profile: fluke up at the back, jaw open at the front
   const W = path([[1.10, 0.52], [0.66, 0.60], [0.34, 0.80], [0.52, 1.02], [0.92, 1.10], [0.86, 1.34], [0.46, 1.46], [-0.10, 1.48], [-0.60, 1.44], [-0.92, 1.60], [-1.18, 1.86], [-1.10, 1.52], [-1.16, 1.24], [-0.90, 1.06], [-0.74, 0.62], [-0.30, 0.34], [0.40, 0.26], [0.96, 0.32], [1.10, 0.52]], 42).slice(0, -1);
   s.part(ORANGE, enamel({ bone: 'yaw', res: 0.022, err: 0.0034, cf: key((x, y, z, c) => y < 0.56 + 0.10 * sin(z * 2) ? [0.94, 0.89, 0.82] : mixc(c, [0.97, 0.62, 0.26], 0.6 * sm(1.15, 1.5, y)), 2) })).ext([0.40, 0, 0], W.map(([z, y]) => [-z, y]), 0.055, 0.025, { rot: [0, 90, 0], mx: 1 });

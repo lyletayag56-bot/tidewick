@@ -2,11 +2,12 @@
 import { T, metal, gloss, GLOW, SIDES, key, lump, sm, mixc, mesh, light, pennant, grow, up, frame, wall, pol, add, path, noise3 } from './towers.mjs';
 const { sin, cos, PI, abs, max, min, hypot, atan2 } = Math, TAU = 2 * PI;
 const LACQ = '#1d1530', NIGHT = '#2e2250', SHEEN = '#4a3a86', GOLD = '#e6b04c', GOLD2 = '#ffe0a0', [HOT, CORE, DEEP] = GLOW.powder, EYE = ['#b08cff', CORE, HOT];
+const TT = (n, size, o) => T(n, size, { dye: { a: [NIGHT, LACQ], b: [SHEEN], c: [GOLD, GOLD2], g: [HOT, CORE, DEEP, ...EYE] }, ...o }); // what a skin may change: main body, second colour, trim, light
 const lacq = (o) => gloss(0.95, { res: 0.02, ...o }), gilt = (o) => ({ mat: 'metal', gl: 0.8, me: 0.55, ...o });
 
 // ---- Powder Keg: a mine in a crater, lacquer over something that wants out ----
 function keg() {
-  const s = T('keg', 1.6, { e: 1.3 }); s.bone('keg', 'root', [0, 0, 0]); grow(s, ['keg', [0, 0.2, 0]], ['root', [0, 0.05, 0]], ['root', [0, 0.3, 0]]); s.bone('halo', 'up3', [0, 0.4, 0]);
+  const s = TT('keg', 1.6, { e: 1.3 }); s.bone('keg', 'root', [0, 0, 0]); grow(s, ['keg', [0, 0.2, 0]], ['root', [0, 0.05, 0]], ['root', [0, 0.3, 0]]); s.bone('halo', 'up3', [0, 0.4, 0]);
   const c = s.part('#3a3348', { mat: 'stone', gl: 0.12, k: 0.03, disp: lump(0.03, 6, 2), res: 0.03, err: 0.005, nolod: 1 }); for (let i = 0; i < 9; i++) { const a = i * TAU / 9; c.ell(pol(a, 0.64, 0.02), [0.14 + 0.03 * (i % 3), 0.07 + 0.03 * (i % 2), 0.11], { rot: [0, a * 57.2958, 12 * (i % 2 ? 1 : -1)] }); } light(s, 'root', (m, hi) => m.disc(frame([0, 0.03, 0]), 0.60, hi ? 14 : 8, HOT, DEEP));
   // a ribbed dome, its seams alight
   s.part(LACQ, lacq({ bone: 'keg', disp: key((x, y, z) => 0.018 * sm(0.90, 1, abs(cos(atan2(x, z) * 4))), 2) })).lat([0, 0, 0], [[0, 0], [0.50, 0], [0.51, 0.08], [0.49, 0.17], [0.40, 0.285], [0.20, 0.36], [0, 0.36]], 0.008); mesh(s, gilt({ bone: 'keg' }), (m, hi) => m.lathe([0, 0, 0], [[0.215, 0.345], [0.225, 0.375], [0.16, 0.41], [0, 0.425]], hi ? 12 : 7, (t, u, i) => i > 1 ? '#ffc868' : GOLD).ring(frame([0, 0.065, 0]), 0.515, 0.032, hi ? 20 : 10, hi ? 4 : 3, GOLD));
@@ -21,7 +22,7 @@ function keg() {
 
 // ---- Snare Net: a lacquer spider at home in a web of light ----
 function snare() {
-  const s = T('snare', 1.8, { e: 1.2 }); s.bone('net', 'root', [0, 0.06, 0]).bone('post', 'root', [0, 0, 0]); grow(s, ['net', [0, 0.08, 0]], ['root', [0, 0.05, 0]], ['root', [0, 0.3, 0]]); s.bone('halo', 'up3', [0, 0.42, 0]);
+  const s = TT('snare', 1.8, { e: 1.2 }); s.bone('net', 'root', [0, 0.06, 0]).bone('post', 'root', [0, 0, 0]); grow(s, ['net', [0, 0.08, 0]], ['root', [0, 0.05, 0]], ['root', [0, 0.3, 0]]); s.bone('halo', 'up3', [0, 0.42, 0]);
   const P = (r, a) => [sin(a) * r, 0.045 + 0.15 * Math.exp(-r * 4) + 0.02 * sin(a * 5), cos(a) * r], N = 8;
   light(s, 'net', (m, hi) => { for (let i = 0; i < N; i++) { const a = i / N * TAU; m.spark([P(0.10, a), P(0.34, a), P(0.60, a), P(0.84, a)], 0.014, CORE, HOT); } for (const r of hi ? [0.30, 0.46, 0.62, 0.78] : [0.46, 0.78]) for (let i = 0; i < N; i++) { const a = i / N * TAU, b = (i + 1) / N * TAU, c = P(r * 0.86, (a + b) / 2); m.spark([P(r, a), c, P(r, b)], 0.011, HOT, HOT); } });
   mesh(s, { ...lacq(), bone: 'net' }, (m, hi) => { for (let i = 0; i < N; i++) { const p = P(0.84, i / N * TAU); m.gem((x, y, z) => add(p, [x, y + 0.02, z]), 0.065, 0.07, 0.06, hi ? 6 : 4, [SHEEN, NIGHT, LACQ], { belt: 0.5 }); } });
@@ -37,7 +38,7 @@ function snare() {
 
 // ---- Swivel Gun: a pistol shrimp that learned to aim ----
 function swivel() {
-  const s = T('swivel', 2.1, { e: 1.25 }); s.bone('yaw', 'root', [0, 0.78, 0]).bone('pitch', 'yaw', [0, 1.28, 0]); grow(s, ['pitch', [0, 1.45, 0]], ['pitch', [0, 1.22, 0.2]], ['pitch', [0, 1.32, 0]]); s.bone('ant', 'pitch', [0, 1.44, 0.34]).bone('clawL', 'up2', [0.46, 1.10, 0.08]).bone('clawR', 'up2', [-0.46, 1.10, 0.08]);
+  const s = TT('swivel', 2.1, { e: 1.25 }); s.bone('yaw', 'root', [0, 0.78, 0]).bone('pitch', 'yaw', [0, 1.28, 0]); grow(s, ['pitch', [0, 1.45, 0]], ['pitch', [0, 1.22, 0.2]], ['pitch', [0, 1.32, 0]]); s.bone('ant', 'pitch', [0, 1.44, 0.34]).bone('clawL', 'up2', [0.46, 1.10, 0.08]).bone('clawR', 'up2', [-0.46, 1.10, 0.08]);
   const A = [PI, PI + 2.094, PI - 2.094], b = s.part(LACQ, lacq({ k: 0.04 })).con([0, 0.46, 0], [0, 0.72, 0], 0.11, 0.17, 0.02); for (const a of A) b.tube([pol(a, 0.06, 0.62), pol(a, 0.34, 0.66), pol(a, 0.50, 0.34), pol(a, 0.58, 0.03)], (t) => 0.085 - 0.055 * t, 0, { seg: 9 }); mesh(s, gilt(), (m, hi) => { m.ring(frame([0, 0.72, 0]), 0.185, 0.04, hi ? 14 : 8, hi ? 5 : 3, GOLD); if (hi) for (const a of A) m.ring((x, y, z) => { const F = frame(pol(a, 0.47, 0.42), 62, a * 57.2958); return F(x, z, y); }, 0.068, 0.018, hi ? 8 : 5, 3, GOLD); }); light(s, 'root', (m, hi) => m.lathe([0, 0, 0], [[0.15, 0.50], [0.165, 0.54], [0.15, 0.58]], hi ? 10 : 6, CORE));
   s.part(LACQ, lacq({ bone: 'yaw', k: 0.02 })).con([0, 0.76, 0], [0, 0.90, 0], 0.16, 0.12, 0.02).tube([[0.07, 0.88, 0], [0.24, 0.98, 0], [0.245, 1.28, 0]], 0.052, 0.058, { mx: 1, seg: 7 });
   // armour plates run back into a fan of a tail
@@ -59,7 +60,7 @@ function swivel() {
 
 // ---- Spotter's Mast: the crow in the crow's nest ----
 function spotter() {
-  const s = T('spotter', 2.9, { e: 1.2 }); s.bone('head', 'root', [0, 2.22, 0]); grow(s, ['root', [0, 1.72, 0]], ['head', [0, 2.34, -0.05]], ['head', [0, 2.75, 0]]); s.bone('halo', 'up3', [0, 2.86, 0]).bone('wingL', 'up2', [0.18, 2.50, -0.08]).bone('wingR', 'up2', [-0.18, 2.50, -0.08]);
+  const s = TT('spotter', 2.9, { e: 1.2 }); s.bone('head', 'root', [0, 2.22, 0]); grow(s, ['root', [0, 1.72, 0]], ['head', [0, 2.34, -0.05]], ['head', [0, 2.75, 0]]); s.bone('halo', 'up3', [0, 2.86, 0]).bone('wingL', 'up2', [0.18, 2.50, -0.08]).bone('wingR', 'up2', [-0.18, 2.50, -0.08]);
   s.part(LACQ, lacq({ res: 0.021, k: 0.02, cf: key((x, y, z, c) => y > 0.06 && y < 0.115 ? [0.86, 0.64, 0.28] : c, 2) })).lat([0, 0, 0], [[0, 0], [0.46, 0], [0.48, 0.06], [0.44, 0.12], [0.20, 0.18], [0.10, 0.32], [0.08, 0.44], [0.062, 1.60], [0, 1.60]], 0.008).lat([0, 0, 0], [[0, 1.52], [0.15, 1.54], [0.30, 1.74], [0.38, 2.04], [0.34, 2.05], [0.26, 1.80], [0, 1.74]], 0.01);
   mesh(s, gilt(), (m, hi) => { m.ring(frame([0, 2.045, 0]), 0.365, 0.030, hi ? 18 : 9, hi ? 4 : 3, GOLD).ring(frame([0, 1.77, 0]), 0.318, 0.020, hi ? 16 : 7, 3, GOLD); const Q = Array.from({ length: hi ? 17 : 8 }, (_, i) => pol(i * (hi ? 0.9 : 1.9), 0.086 - i * (hi ? 0.0009 : 0.002), 0.42 + i * (hi ? 0.066 : 0.14))); for (let i = 0; i < Q.length - 1; i++) m.rod(Q[i], Q[i + 1], 0.014, 0.014, 3, GOLD); if (hi) for (let i = 0; i < 4; i++) m.rod(pol((i + 0.5) * PI / 2, 0.40, 0.11), pol((i + 0.5) * PI / 2, 0.15, 1.56), 0.010, 0.010, 3, GOLD); }); light(s, 'root', (m, hi) => { m.lathe([0, 0, 0], [[0.36, 0.135], [0.30, 0.165], [0.24, 0.172]], hi ? 14 : 7, CORE); for (let i = 0; i < 8; i += hi ? 1 : 2) { const W = wall((i + 0.5) * PI / 4, 0.368, 1.905, 14); m.poly([W(-0.055, -0.06), W(0.055, -0.06), W(0.065, 0.06), W(-0.065, 0.06)], [HOT, HOT, CORE, CORE], [0, 1.9, 0]); } });
   // the bird: one eye is a lens as wide as its head. Laid out life-size on its perch, then grown by q
@@ -75,7 +76,7 @@ function spotter() {
   pennant(s, 0.36, 2.04, -0.06, 'root', 0.62); return s.point('eye', 'head', K(0, 2.61, 0.34));
 }
 // a slug of violet fire in a gold jacket
-function slugp() { const s = T('slugp', 0.5, { ground: false }); mesh(s, gilt(), (m, hi) => m.lathe([0, 0, 0], [[0, -0.13], [0.05, -0.12], [0.055, 0.02], [0.04, 0.05]], hi ? 7 : 4, GOLD, { F: frame([0, 0, 0], 90) })); light(s, 'root', (m, hi) => m.gem(frame([0, 0, 0.04], 90), 0.048, 0.16, 0.04, hi ? 6 : 4, ['#e0c8ff', CORE, HOT]).blade([[0, 0, -0.12], [0, 0, -0.34]], (t) => 0.04 * (1 - t), (t) => 0.04 * (1 - t), 1, HOT, DEEP)); return s; }
+function slugp() { const s = TT('slugp', 0.5, { ground: false }); mesh(s, gilt(), (m, hi) => m.lathe([0, 0, 0], [[0, -0.13], [0.05, -0.12], [0.055, 0.02], [0.04, 0.05]], hi ? 7 : 4, GOLD, { F: frame([0, 0, 0], 90) })); light(s, 'root', (m, hi) => m.gem(frame([0, 0, 0.04], 90), 0.048, 0.16, 0.04, hi ? 6 : 4, ['#e0c8ff', CORE, HOT]).blade([[0, 0, -0.12], [0, 0, -0.34]], (t) => 0.04 * (1 - t), (t) => 0.04 * (1 - t), 1, HOT, DEEP)); return s; }
 // the net itself, once it has someone
-function netp() { const s = T('netp', 2, { ground: false }), P = (r, a) => [sin(a) * r, 1.02 * Math.sqrt(max(0, 1 - (r / 1.02) ** 3)) + 0.02, cos(a) * r], N = 9; light(s, 'root', (m, hi) => { for (let i = 0; i < N; i++) { const a = i / N * TAU; m.spark([P(0.05, a), P(0.42, a), P(0.78, a), P(0.95, a), P(1.0, a)], 0.022, CORE, HOT); } for (const r of hi ? [0.32, 0.60, 0.84, 0.97] : [0.60, 0.97]) for (let i = 0; i < N; i++) { const a = i / N * TAU, b = (i + 1) / N * TAU; m.spark([P(r, a), P(r * 0.93, (a + b) / 2), P(r, b)], 0.018, HOT, HOT); } }); mesh(s, lacq(), (m, hi) => { for (let i = 0; i < N; i++) m.gem(frame(pol(i / N * TAU, 1.02, 0.06)), 0.085, 0.09, 0.08, hi ? 6 : 4, [SHEEN, NIGHT, LACQ], { belt: 0.5 }); }); light(s, 'root', (m, hi) => { for (let i = 0; i < N; i++) m.gem(frame(P(0.78, i / N * TAU)), 0.040, 0.05, 0.05, 4, EYE); }); return s; }
+function netp() { const s = TT('netp', 2, { ground: false }), P = (r, a) => [sin(a) * r, 1.02 * Math.sqrt(max(0, 1 - (r / 1.02) ** 3)) + 0.02, cos(a) * r], N = 9; light(s, 'root', (m, hi) => { for (let i = 0; i < N; i++) { const a = i / N * TAU; m.spark([P(0.05, a), P(0.42, a), P(0.78, a), P(0.95, a), P(1.0, a)], 0.022, CORE, HOT); } for (const r of hi ? [0.32, 0.60, 0.84, 0.97] : [0.60, 0.97]) for (let i = 0; i < N; i++) { const a = i / N * TAU, b = (i + 1) / N * TAU; m.spark([P(r, a), P(r * 0.93, (a + b) / 2), P(r, b)], 0.018, HOT, HOT); } }); mesh(s, lacq(), (m, hi) => { for (let i = 0; i < N; i++) m.gem(frame(pol(i / N * TAU, 1.02, 0.06)), 0.085, 0.09, 0.08, hi ? 6 : 4, [SHEEN, NIGHT, LACQ], { belt: 0.5 }); }); light(s, 'root', (m, hi) => { for (let i = 0; i < N; i++) m.gem(frame(P(0.78, i / N * TAU)), 0.040, 0.05, 0.05, 4, EYE); }); return s; }
 export default () => [keg(), snare(), swivel(), spotter(), slugp(), netp()];
