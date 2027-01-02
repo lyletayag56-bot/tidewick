@@ -70,7 +70,10 @@ export function tower(p, w, o, st, t, dt, col) {
     case 'moon': p.s('core', 1 + 0.10 * sin(T * 1.8)); for (let i = 0; i < 8; i++) { const a = i / 8 * 2 * PI, w = sin(T * 1.4 + i * 0.9) * 0.14, v = cos(T * 1.1 + i * 1.3) * 0.12; p.r('t' + i, cos(a) * w - sin(a) * v, 0, -sin(a) * w - cos(a) * v); } break;
   }
   for (let i = 1; i < 4; i++) { const q = 'u' + i; st[q] = (st[q] || 0) + ((o.tier >= i ? 1 : 0.001) - (st[q] || 0)) * min(1, dt * 7); p.s('up' + i, Math.max(0.001, st[q])); } idle(p, T, o.uid); // parts that appear with each upgrade
-  const k = o.born < 0.5 ? kf(o.born / 0.5, [[0, 0.1], [0.45, 1.22], [0.7, 0.92], [1, 1]]) : 1, hurt = o.hp / o.max < 0.35 ? sin(t * 18 + o.uid) * 0.012 : 0; p.solve(o.x, o.y, o.z, o.yaw, (1 + o.tier * 0.075) * k, 0, hurt, 1); return p;
+  // set down from above with a spin, the top half a beat behind the bottom; an upgrade is a hop and one full turn; both land with a squash
+  if (o.tier !== st.tier) { st.mode = st.tier === undefined ? (o.born < 0.3 ? 1 : 0) : 2; st.tier = o.tier; } let dy = 0, sp = 0, sq = 1, k = 1; const B = o.born;
+  if (st.mode && B < 1.1) { const L = st.mode === 1 ? 0.30 : 0.42, q = cl(B / L), ring = B > L ? Math.exp(-(B - L) * 7) * cos((B - L) * 23) : 0; if (st.mode === 1) { dy = (1 - q * q) * 5.4; sp = (q - 1) * 5.6; k = 0.5 + 0.5 * q; for (let i = 1, n = 0; i < p.n; i++) if (p.par[i] === 0 && !/^(up|halo|pulse)/.test(p.model.bones[i].name)) { const z = cl((B - 0.05) / (L + 0.10 + 0.05 * n++)); p.loc[i * 9 + 4] += (1 - z * z) * 1.9; } } else { dy = 3.6 * q * (1 - q); sp = ez(q) * 2 * PI; } sq = 1 - 0.36 * ring; k *= 1 + 0.15 * ring; }
+  const hurt = o.hp / o.max < 0.35 ? sin(t * 18 + o.uid) * 0.012 : 0; p.solve(o.x, o.y + dy, o.z, o.yaw + sp, (1 + o.tier * 0.075) * k, 0, hurt, sq); return p;
 }
 export function pet(p, kind, st, t, dt, mv) {
   p.reset(); st.ph = (st.ph || 0) + dt * (3 + mv * 3.2); const s = sin(st.ph), g = cl(mv / 3); switch (kind) {
@@ -92,6 +95,6 @@ export function folk(p, f, st, t, dt) {
   p.r('hips', 0, 0, ws * 0.030).t('hips', ws * 0.022, kid * abs(sin(t * 4.5)) * 0.05 * max(hi, f.near * 0.35), 0).r('chest', 0.015 * br + 0.05 * T, sin(t * 1.1) * 0.05 * T, -ws * 0.040).r('thighL', -0.05 * max(0, ws), 0, -0.03).r('shinL', 0.10 * max(0, ws)).r('thighR', -0.05 * max(0, -ws), 0, 0.03).r('shinR', 0.10 * max(0, -ws));
   st.hy = lerp(st.hy || 0, cl(f.look, -1.1, 1.1) * (0.35 + 0.65 * f.near) + sin(t * 0.33 + q) * 0.35 * (1 - f.near), min(1, dt * 5)); p.r('head', -0.02 * br + 0.10 * sin(t * 5.2) * T, st.hy, 0.05 * sin(t * 2.3) * T + 0.03 * ws);
   const ar = a - 0.10 * g + 0.02 * br, fr = b - 0.12 * g; p.r('armR', ar, 0, z).r('foreR', fr).r('prop', plumb ? -(ar + fr) + 0.05 * sin(t * 1.7 + q) : f.id === 'joss' ? -0.42 + 0.03 * br : 0, 0, plumb && (f.id === 'odile' || kid) ? -z + 0.05 * sin(t * 1.3) : plumb ? -z : 0);
-  p.r('armL', -0.08 - 0.75 * g - 2.35 * hi, 0.30 * g, -0.34 - 0.10 * hi).r('foreL', -0.20 - 0.75 * g - 0.35 * hi, 0, hi * 0.5 * sin(t * 13)); if (f.id === 'joss' && !f.talk && hi < 0.1) p.r('armL', 0.1, 0, -0.30).r('foreL', -1.2, -0.9, 0);
+  const ge = f.id === 'odile' ? 0.25 : 1; p.r('armL', -0.08 - (0.75 * g + 2.35 * hi) * ge, 0.30 * g, -0.34 - 0.10 * hi).r('foreL', -0.20 - (0.75 * g + 0.35 * hi) * ge, 0, hi * 0.5 * ge * sin(t * 13)); if (ge < 1) p.r('chest', 0.16 * hi).r('head', 0.20 * hi); if (f.id === 'joss' && !f.talk && hi < 0.1) p.r('armL', 0.1, 0, -0.30).r('foreL', -1.2, -0.9, 0);
   p.fx = [0, 0, 0, 0]; p.tint = [1, 1, 1, 0]; p.solve(f.x, f.y, f.z, f.face, 1); return p;
 }
