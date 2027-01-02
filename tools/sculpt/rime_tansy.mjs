@@ -1,7 +1,7 @@
 // Tansy Wick in Rimeguard, "Cold Flame": her hair burns blue and violet out of an iron ring hung with icicles. A short quilted parka with a great fur hood thrown back,
 // fur at the hem and boots, red mittens on a cord, a round flask of cold fire in a steel frame, and a staff with a snow crystal as big as a shield turning round a star.
 import { Sculpt } from '../sdf.mjs';
-import { SIDES, rig, visage, crease, adds, lump, key, noise3, sm, hex, mixc, frame, hit, girth, aim, cloth, stamp } from '../figure.mjs';
+import { SIDES, rig, visage, crease, lump, key, noise3, sm, hex, mixc, frame, hit, girth, aim, cloth, stamp } from '../figure.mjs';
 const { sin, cos, abs, PI, atan2, hypot, max, min, pow } = Math;
 // a cut crystal: convex outline in x and y, every edge bevelled up at slope k to half thickness T
 const gem = (P, T, k = 0.5, e = 0.003) => {

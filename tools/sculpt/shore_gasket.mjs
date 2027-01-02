@@ -1,8 +1,8 @@
 // Gasket runs the barbecue: the boiler is a cherry red kettle grill, lid, coals and all, with dinner on the bars front and back.
 // Oven gloves on thin steel arms, tyres for feet, an apron tied in a bow, and the gull, who is now head chef.
 import { Sculpt, gradAt } from '../sdf.mjs';
-import { SIDES, rig, key, noise3, fbm3, sm, hex, mixc, frame, aim, hit, girth, stamp } from '../figure.mjs';
-const { sin, cos, abs, PI, atan2, hypot, max, min, pow, floor, sqrt } = Math;
+import { SIDES, rig, key, noise3, sm, hex, mixc, frame, aim, hit, girth, stamp } from '../figure.mjs';
+const { sin, cos, abs, PI, hypot, max, min, pow, floor, sqrt } = Math;
 // flat triangles laid on things: turned so that they face along their normals
 const knit = (P, N, I) => (a, b, c) => { const v = (i) => P.slice(i * 3, i * 3 + 3), [A, B, C] = [v(a), v(b), v(c)], e = B.map((q, i) => q - A[i]), f = C.map((q, i) => q - A[i]), m = (e[1] * f[2] - e[2] * f[1]) * N[a * 3] + (e[2] * f[0] - e[0] * f[2]) * N[a * 3 + 1] + (e[0] * f[1] - e[1] * f[0]) * N[a * 3 + 2]; if (m > 0) I.push(a, b, c); else I.push(a, c, b); };
 // rows of [x, y, z, nx, ny, nz], joined up; each row may close on itself; col is one colour or a function of row and column
@@ -88,7 +88,7 @@ export default () => {
   for (const [x, q] of SIDES) { const T = { bone: 'thigh' + q }, N = { bone: 'shin' + q }, W = frame([0.270 * x, 0.180, 0.030], [0, 16 * x, 0]); st.sph([0.225 * x, 0.655, 0], 0.088, T).con([0.228 * x, 0.62, 0], [0.248 * x, 0.40, 0.008], 0.050, 0.046, 0.010, T); dk.con([0.235 * x, 0.545, 0.003], [0.240 * x, 0.505, 0.005], 0.068, 0.068, 0.008, T); s.part(RED, { ...N, ...ENAM, err: 0.0017 }).sph([0.252 * x, 0.375, 0.012], 0.080);
     ty.con(W.at(-0.088, 0, 0), W.at(0.088, 0, 0), 0.180, 0.180, 0.050, N).box([0, -0.05, 0], [1, 0.0505, 1], 0.001, { op: 'sub' }); for (const e of [1, -1]) { st.cap(W.at(0.118 * e, 0, 0), W.at(0.076 * e, 0.205, -0.006), 0.0210, 0.0230, N).con(W.at(0.084 * e, 0, 0), W.at(0.130 * e, 0, 0), 0.062, 0.042, 0.010, N); lay(ww, [0.072, 0.138].map((r) => Array.from({ length: 18 }, (_, i) => { const a = i / 18 * 2 * PI, n = W.at(e, 0, 0).map((v, k) => v - W.at()[k]); return [...W.at(0.0905 * e, cos(a) * r, sin(a) * r), ...n]; })), CRM, 'shin' + q, true); } }
   s.point('stackA', 'tail1', [0.437, 2.12, -0.226]).point('stackB', 'tail2', PM.at(0, 0.47, 0));
-  return [s.point('tip', 'wpn', w(0, -0.24, 0)).point('base', 'wpn', w(0, 0.12, 0)).point('hand', 'wpn', w(0, 0, 0)).point('belly', 'chest', [0, 1.10, 0.44]).point('hook', 'hook', [0.95, 0.60, 0.082])];
+  return [s.point('tip', 'wpn', w(0, -0.215, 0)).point('base', 'wpn', w(0, 0.12, 0)).point('hand', 'wpn', w(0, 0, 0)).point('belly', 'chest', [0, 1.10, 0.44]).point('hook', 'hook', [0.95, 0.60, 0.082])];
 };
 // a smooth curve through points, t from 0 to 1
 function spline(P) { return (t) => { const n = P.length - 1, u = min(n - 1e-6, max(0, t * n)), j = floor(u), f = u - j, g = (i) => P[max(0, min(n, i))], [a, b, c, d] = [g(j - 1), g(j), g(j + 1), g(j + 2)]; return [0, 1, 2].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * f + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * f * f + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * f * f * f)); }; }

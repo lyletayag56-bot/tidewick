@@ -1,7 +1,7 @@
-// Isla Fenn in Rimeguard, "Winterbloom": a fan of ice blades and frost ferns for a crown, white hellebores on brow and shoulders, hair like a frozen fall lit at the ends,
+// Isla Fenn in Rimeguard, "Winterbloom": tall crystals and curled ferns of frost for a crown, white hellebores on brow and shoulders, hair like a frozen fall lit at the ends,
 // birch bark over a skirt that is one great white blossom hanging upside down, a creel of glowing red berries under snow, and a scythe of clear ice.
 import { Sculpt } from '../sdf.mjs';
-import { SIDES, rig, fist, visage, crease, adds, lump, key, noise3, fbm3, sm, hex, mixc, frame, hit, aim, ribbon, stamp } from '../figure.mjs';
+import { SIDES, rig, fist, visage, crease, lump, key, noise3, fbm3, sm, hex, mixc, frame, hit, aim, stamp } from '../figure.mjs';
 const { sin, cos, abs, PI, atan2, hypot, max, min, pow } = Math, cl = (v) => max(0, min(1, v));
 // a cut crystal: convex outline in x and y, every edge bevelled up at slope k to half thickness T
 const gem = (P, T, k = 0.5, e = 0.003) => {

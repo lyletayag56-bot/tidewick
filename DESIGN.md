@@ -103,6 +103,11 @@ a quest tracker, a chart while a map loads, an opening film, livelier animation.
    worn: `looks` in the save, rules in `profile.js`. `src/render/looks.js` unpacks outfits only when somebody wears them and recolours them by slot (a main cloth, b second,
    c trim, g glow; eyes and skin never). Skins are for show: they never change a number. Every outfit must read from behind, where the camera is.
    Sculpt one with `tools/sculpt/<set>_<keeper>.mjs`; `node tools/try.mjs <look> out.png` shows it from all sides and in motion. Three sets: Shore Leave, Rimeguard, Deepborn.
+   A skin also dresses what its Keeper builds and does. `World.keeper` marks every event, shot and patch of ground with the Keeper behind it. `src/render/style.js` stands between an
+   effect and the drawing and swaps colours, particles and shots, and adds the set's own shapes (ice spikes, tentacles, beach toys): write an effect once, in plain colours, and it
+   works in every skin. `src/render/trim.js` repaints a contraption in the outfit's colours and the set's materials and fastens on pieces from `tools/sculpt/kit.mjs`; the three
+   surface finishes (stripes, snow and ice, stars of the deep) are the `COAT` branches in `shaders.js`. Numbers, element signs and everything the Murk do always look the same.
+   Buttons are repainted to match (`ui.ic`), and `sound.js` `skin()` lays a sound of the set under the skill's own. `test/skins.mjs` builds all of it in every skin and colour.
 2. ROOM. The page must stay under 16 MiB. Models are packed with one byte per triangle, 12-bit positions and octahedral normals (`tools/pack.mjs`, `src/render/assets.js`).
 3. CREWS. `CREW` in `data.js`: how many more Murk, how much tougher, how much harder they hit, for two, three and four Keepers. Alone nothing changes. Measure with
    `node test/ladder.mjs 2,5,8 quay,wrack 2 2` (the last number is the crew). Computer pairs should win about half at the gear a player would have.

@@ -1,7 +1,7 @@
 // Pip Merrow in Rimeguard, "First Flake": a quilted down vest with fur at the arms and hem, old-fashioned skates, a visor of ice with two tall crests,
 // eight panes of lit ice fanned out on the back, and a six-armed snow crystal as big as a cartwheel for a pinwheel. Red pompoms on the scarf.
 import { Sculpt } from '../sdf.mjs';
-import { SIDES, rig, visage, crease, adds, lump, key, noise3, sm, hex, mixc, frame, hit, aim, ribbon, stamp } from '../figure.mjs';
+import { SIDES, rig, visage, crease, adds, lump, key, noise3, sm, hex, mixc, frame, aim, ribbon, stamp } from '../figure.mjs';
 const { sin, cos, abs, PI, atan2, hypot, max, min, pow } = Math;
 // a cut crystal: convex outline in x and y, every edge bevelled up at slope k to half thickness T (no flat table left when the blade is narrow)
 const gem = (P, T, k = 0.5, e = 0.003) => {
@@ -14,7 +14,7 @@ const rnd = (i, j = 0) => { const v = sin(i * 127.1 + j * 311.7) * 43758.5; retu
 export default () => {
   const s = rig(new Sculpt('pip_rime', { size: 1.65, detail: 1.05, e: 1.25, src: stamp(import.meta.url), dye: { a: ['#4c9be8', '#3f8fe6', '#2f6fc4'], b: ['#1c2a5e', '#2b3d7e'], c: ['#b9c8e6', '#7f93bd'], g: ['#8fdcff', '#6dffd0', '#a98bff', '#2f78d8'] } }), { hip: 0.78, chest: 0.9, neck: 1.19, sh: [0.185, 1.12], el: [0.33, 0.92], hd: [0.425, 0.73, 0.05], th: [0.095, 0.76], kn: [0.115, 0.42] });
   s.bone('tail1', 'chest', [0, 1.20, -0.12]).bone('tail2', 'tail1', [0.10, 1.10, -0.46]).bone('tail3', 'tail2', [0.16, 0.97, -0.80]).bone('kite', 'chest', [0, 1.05, -0.19]);
-  const SKY = '#4c9be8', NAVY = '#1c2a5e', SNOW = '#f4f8ff', FURS = '#c9d8f0', STEEL = '#b9c8e6', RED = '#e0384e', SKIN = '#b0693f', HAIR = '#f6faff', MET = { mat: 'metal', me: 0.58 }, CL = { mat: 'cloth', gl: 0.25 }, EM = { em: 1, cn: 0, edge: 0, noao: 1 };
+  const SKY = '#4c9be8', NAVY = '#1c2a5e', SNOW = '#f4f8ff', STEEL = '#b9c8e6', RED = '#e0384e', SKIN = '#b0693f', HAIR = '#f6faff', MET = { mat: 'metal', me: 0.58 }, CL = { mat: 'cloth', gl: 0.25 }, EM = { em: 1, cn: 0, edge: 0, noao: 1 };
   const MINT = [0.16, 1, 0.74], ICE = [0.34, 0.80, 1], VIO = [0.55, 0.34, 1], aur = (t) => t < 0.45 ? mixc(MINT, ICE, t / 0.45) : mixc(ICE, VIO, min(1, (t - 0.45) / 0.55));
   const gl = s.part('#8fdcff', { ...EM, bone: 'kite', k: 0.003, err: 0.003, nolod: 1, cf: key((x, y, z) => aur(sm(0.50, 1.72, y)), 1) }), st = s.part(STEEL, { ...MET, gl: 0.85, nolod: 1, noao: 1, k: 0.002 });
   const pelt = () => s.part(SNOW, { mat: 'hair', gl: 0.35, k: 0.012, res: 0.0125, err: 0.0042, cn: 0.03, cw: 0.06, blend: 0.006 }), alt = (i) => ({ col: i % 3 === 1 ? '#dfe9fa' : i % 3 ? '#eef4ff' : SNOW });

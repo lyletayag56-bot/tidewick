@@ -130,7 +130,11 @@ void main() {
   vec2 lx = dFdx(vUL), ly = dFdy(vUL); vec4 lf = texture(uLeaf, vUL); float fw = fwidth(lf.r); // outlines stay full at a distance: the cut moves out as the picture shrinks
   if (code > 63) { float mip = .5 * log2(max(max(dot(lx, lx), dot(ly, ly)) * uLeafN * uLeafN, 1.)); cover = clamp((lf.r - .5 + min(mip, 5.) * .045) / max(fw, .02) + .5, 0., 1.); if (cover < (uA2C > .5 ? .12 : .5)) discard; }
   #endif
-  float em = vM.x, cav = vE.w * 2. - 1.; vec3 no = normalize(vNO); Surf s = surf(vC.rgb, normalize(vN)); s.rough = vE.y; s.metal = vE.z; s.ao = vC.a; s.rim = uRim;
+  // edge smoothing samples just outside a triangle, where interpolated values can dip below zero; raised to a power that would be a bright flare
+  vec3 vc = sat(vC.rgb); float em = min(vM.x, 1.), cav = vE.w * 2. - 1.; vec3 no = normalize(vNO); Surf s = surf(vc, normalize(vN)); s.rough = vE.y; s.metal = vE.z; s.ao = sat(vC.a); s.rim = uRim;
+  #ifndef COAT
+  em = max(em, 0.);
+  #endif
   #ifdef LEAF
   if (code > 63) { s.alb *= lf.g * 2.; s.ao *= mix(.72, 1., sat(lf.g * 1.7)); vec3 px = dFdx(vW), py = dFdy(vW); float sg = lx.x * ly.y - ly.x * lx.y < 0. ? -1. : 1.; vec3 T = normalize(px * ly.y - py * lx.y + 1e-7) * sg, B = normalize(py * lx.x - px * ly.x + 1e-7) * sg; s.n = normalize(s.ng + (T * (lf.b * 2. - 1.) + B * (lf.a * 2. - 1.)) * .75); }
   #endif
@@ -156,7 +160,7 @@ void main() {
   #endif
   s.alb = mix(s.alb, vec3(.55, .85, 1.) * (lum(s.alb) * .7 + .4), vFx.y * .75); s.rough = mix(s.rough, .12, vFx.y * .8);
   float wet = sat((uWater + .22 - vW.y) * 3.5) * uWet; s.alb *= 1. - .42 * wet; s.rough = mix(s.rough, .16, wet * .85);
-  vec3 c = lightSurf(s, vW, cameraPosition); c = mix(c, vC.rgb * 2.7, em);
+  vec3 c = lightSurf(s, vW, cameraPosition); c = mix(c, vc * 2.7, em);
   #ifdef COAT
   c += glo * (1. - em);
   #endif

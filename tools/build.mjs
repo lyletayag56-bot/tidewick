@@ -11,7 +11,7 @@ const page = (js, own) => `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>Tidewick</title>
-<meta name="claude:search" content="Tidewick is an original third-person tower defence brawler for one to four players on one screen. Build contraptions, fight sea creatures by hand and keep a lighthouse lamp burning while the tide floods and drains the map between waves. Eight Keepers with 32 contraptions between them, four harbour and island maps, and a lit, textured 3D look. Split-screen co-op action tower defense, hero defense game.">
+<meta name="claude:search" content="Tidewick is an original third-person tower defence brawler for one to four players on one screen. Build contraptions, fight sea creatures by hand and keep a lighthouse lamp burning while the tide floods and drains the map between waves. Eight Keepers with 32 contraptions between them, 24 skins that change their contraptions and skills too, a harbour full of people with a story to tell, four maps with ten difficulty levels, and a lit, textured 3D look. Split-screen co-op action tower defense, hero defense game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style id="css">
 ${css}

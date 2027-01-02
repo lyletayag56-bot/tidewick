@@ -6,7 +6,7 @@ tide floods and drains the battlefield between waves.
 - **Walk the harbour** between voyages: hit practice buoys with a live damage meter, try contraptions for free, swap Keepers, let friends drop in.
 - **Rotations.** Set-up moves prime the Murk, finishers burst them, and bursts chain from one to the next. Eight Keepers, eight elements.
 - **Builds.** 32 contraptions with three sockets each. Sixteen kinds of sea-glass change how they fight.
-- **Skins.** Three full outfits for each of the eight Keepers, weapons included, and five colours that go with any of them.
+- **Skins.** Three full outfits for each of the eight Keepers, weapons included, and five colours that go with any of them. A skin also changes that Keeper's contraptions, shots, skill effects and sounds.
 - **A story.** Five people live in the harbour. They hand out fourteen errands, from the first night to the bottom of the sea.
 - **Crews.** Sail with a friend or a computer partner and twice as many Murk come, tougher and hitting harder.
 - **Lamp gifts.** After each wave the lamp offers three; take one for the rest of the voyage.
@@ -34,6 +34,7 @@ GitHub Pages serves the `gh-pages` branch, which holds only the contents of `sit
 
     node test/rules.mjs      # tide, splicing, lanes, abilities, bursts, gifts, all 32 contraptions, saves
     node test/glass.mjs      # sea-glass, and the workshop's numbers against the practice buoys
+    node test/skins.mjs      # all 24 outfits, 96 dressed contraptions, every shot and effect in every skin and colour
     node test/story.mjs      # skins, the story, crew strength, and that no wave can last for ever
     npm test                 # bots play 36 missions: every Keeper on every map, teams of four, and the Long Night
     node test/ladder.mjs     # bots at every difficulty level, in the gear a player would have by then

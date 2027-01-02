@@ -86,7 +86,8 @@ export class World {
   }
   arc(from, dmg, s, jumps, range, seen = new Set([from])) { let c = from; for (let i = 0; i < jumps; i++) { let b = null, bd = range; for (const e of this.enemies) { if (e.dead || e.hide || seen.has(e)) continue; const d = hyp(e.x - c.x, e.z - c.z); if (d < bd + e.r) { bd = d; b = e; } } if (!b) break; seen.add(b); this.ev('bolt', { a: [c.x, c.y + (c.d ? c.d.h * 0.6 : 0), c.z], b: [b.x, b.y + b.d.h * 0.6, b.z] }); this.hurt(b, dmg, s); c = b; } }
   blast(x, y, z, r, dmg, s) { this.near(x, z, r, (e) => { if (Math.abs(e.y + e.d.h * 0.4 - y) > r + 1.2) return; const d = Math.max(0, hyp(e.x - x, e.z - z) - e.r) / r; this.hurt(e, dmg * (1 - 0.5 * d), { ...s, dx: e.x - x, dz: e.z - z, from: [x, z] }); }); }
-  hitLamp(d) { d *= this.lampK * 0.62; this.lamp.hp = Math.max(0, this.lamp.hp - d); if (this.lamp.hit <= 0) this.ev('lamphit', {}); this.lamp.hit = 0.4; if (this.lamp.hp <= 0 && !this.over) { this.over = 'lose'; this.phase = 'lose'; this.phaseT = 0; this.ev('lose', {}); } }
+  // mercy: switches on the owner's copy; what is spared cannot lose health at all, however hard the blow
+  hitLamp(d) { if (this.mercy?.lamp) { this.lamp.hit = 0.4; return; } d *= this.lampK * 0.62; this.lamp.hp = Math.max(0, this.lamp.hp - d); if (this.lamp.hit <= 0) this.ev('lamphit', {}); this.lamp.hit = 0.4; if (this.lamp.hp <= 0 && !this.over) { this.over = 'lose'; this.phase = 'lose'; this.phaseT = 0; this.ev('lose', {}); } }
   shot(o) { this.shots.push({ id: this.nid++, keeper: this.keeper, t: 0, life: 3, r: 0.25, pierce: 0, seen: new Set(), g: 0, ...o }); return this.shots[this.shots.length - 1]; }
   zone(o) { const z = { id: this.nid++, keeper: this.keeper, t: 0, tick: 0, ...o }; this.zones.push(z); return z; }
   gain(pi, n) { const h = this.heroes[pi]; this.salvage[pi] = Math.min(9999, this.salvage[pi] + n * h.S.sal); }
