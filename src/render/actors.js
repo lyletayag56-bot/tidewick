@@ -5,7 +5,7 @@ import { PCOL, EC, RC, lin } from './spells.js'; import { EMBLEM } from './fx.js
 export { PCOL }; const mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 // the ink that shows through each kind of Murk
 export const VEIN = { scuttlet: [2.2, 0.25, 0.62], inkjack: [1.25, 0.35, 2.5], gulper: [2.7, 0.8, 0.14], drifter: [2.1, 0.45, 1.6], bruiser: [2.7, 0.45, 0.14], hatchguard: [0.2, 1.6, 2.3], cantor: [2.4, 1.5, 0.3], lurefiend: [0.7, 2.3, 0.22], slick: [0.2, 1.0, 2.5], hullabaloo: [2.7, 0.42, 0.14], bellwether: [2.5, 1.4, 0.2], rime: [0.4, 1.5, 2.6], undertow: [1.7, 0.25, 2.3], tentacle: [1.7, 0.25, 2.3] };
-const WEAPON = /swing|jab|upper|slam|leap|charge|spin|throw/;
+const WEAPON = /swing|reap|jab|upper|slam|leap|charge|spin|throw/;
 export class Actors {
   constructor(E, models, fx) { this.E = E; this.models = models; this.fx = fx; this.b = {}; this.pose = {}; this.st = new WeakMap(); this.dead = []; this.pets = []; this.grow = []; this.t = 0; this.heroPose = []; this.shake = [0, 0, 0, 0]; this.cam = []; this.dress = (id) => id; }
   // the outfit a Keeper is in, and the colour of its light: an outfit or a dye brings its own, otherwise the Keeper's element
@@ -19,6 +19,9 @@ export class Actors {
   put(name, p, x, y, z) { let d = 1e9, vis = !x; if (x !== undefined) for (const v of this.views) { const dx = x - v.pos[0], dy = y - v.pos[1], dz = z - v.pos[2], q = hypot(dx, dy, dz); if (q < 7 || (dx * v.f[0] + dy * v.f[1] + dz * v.f[2]) / q > v.cos) { vis = true; if (q < d) d = q; } } else d = 0; if (!vis) return 1e9; const far = d > (this.models[name].x?.lod || 17) * (this.E.q.lod || 1) * (this.E.crowd || 1) * max(1, (this.models[name].bb[4] - this.models[name].bb[1]) * 0.6); this.batch(name, far ? 1 : 0).push(p); return d; }
   clear() { this.dead.length = 0; this.grow.length = 0; this.pets.length = 0; this.st = new WeakMap(); for (const k in this.b) { this.b[k].begin(); this.b[k].end(); } }
   drawHero(h, dt, o = {}) { const k = this.look(h.id), p = this.P(k, h.pi + 1), st = this.S(h); A.hero(p, h, st, this.t, dt, o); this.batch(k).push(p); this.heroPose[h.pi] = p; return p; }
+  drawFolk(f, dt) { const p = this.P(f.id, 'N'); A.folk(p, f, this.S(f), this.t, dt); this.put(f.id, p, f.x, f.y + 1, f.z); if (p.model.pts.lamp) { const q = p.pt('lamp', []); this.E.light(q[0], q[2], 4.5, 1.7, 0.95, 0.35, 0.7); } return p; }
+  // somebody on the turning-stand, in whatever is being tried on
+  drawFigure(c, key, dt) { const k = fetchLook(this.models, key), p = this.P(k, 'F'), ec = glowOf(key) || EC[c.d.elem]; A.hero(p, c, this.S(c), this.t, dt, {}); this.put(k, p, c.x, c.y + 1, c.z); this.E.light(c.x, c.z, 4, ec[0], ec[1], ec[2], 0.34); this.sparks(c, p, key, dt); return p; }
   // what an outfit leaves in the air around its wearer
   sparks(h, p, look, dt) {
     const set = setOf(look); if (!set) return; const fx = this.fx, c = glowOf(look), H = h.d.h, n = (k) => R() < dt * k, at = (r, y0, y1) => { const a = R() * 6.28, q = r * (0.5 + 0.5 * R()); return { x: h.x + cos(a) * q, y: h.y + rr(y0, y1) * H, z: h.z + sin(a) * q }; };

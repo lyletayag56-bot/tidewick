@@ -1,5 +1,5 @@
 // Mission state and rules. No DOM, no three.js: the same code runs headless in tests.
-import { HEROES, TOWERS, TIER, ENEMIES, MISSIONS, PORT, MAP_IDS, DIFFS, MUTES, ELEM, GIFTS } from './data.js';
+import { HEROES, TOWERS, TIER, ENEMIES, MISSIONS, PORT, MAP_IDS, DIFFS, MUTES, ELEM, GIFTS, CREW } from './data.js';
 import { rollItem, rollGlass } from './profile.js';
 import * as H from './heroes.js'; import * as T from './towers.js'; import * as E from './enemies.js'; import * as A from './allies.js';
 export const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a = 1, b = 0) => b + Math.random() * (a - b), wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; };
@@ -8,7 +8,7 @@ export const GRAV = 22;
 export class World {
   // players: [{ hero, stats(heroId) => derived stats, bot }]
   constructor(o) {
-    this.map = o.map; this.g = o.ground; this.mode = o.mode || 'voyage'; this.diff = DIFFS[o.diff || 0]; this.mis = MISSIONS[o.map.id] || PORT; this.home = this.mode === 'harbour'; this.meter = o.players.map(() => ({ sum: 0, t: 0, idle: 9, top: 0 })); this.tier = this.diff.id; this.mk = this.mis.k ** this.diff.gap; this.mutes = Object.keys(MUTES).filter((k) => MUTES[k].from <= this.tier); this.met = new Set(); this.np = o.players.length; this.events = []; this.tail = 0; this.t = 0; this.nid = 1;
+    this.map = o.map; this.g = o.ground; this.mode = o.mode || 'voyage'; this.diff = DIFFS[o.diff || 0]; this.mis = MISSIONS[o.map.id] || PORT; this.home = this.mode === 'harbour'; this.meter = o.players.map(() => ({ sum: 0, t: 0, idle: 9, top: 0 })); this.tier = this.diff.id; this.mk = this.mis.k ** this.diff.gap; this.mutes = Object.keys(MUTES).filter((k) => MUTES[k].from <= this.tier); this.met = new Set(); this.np = o.players.length; this.crew = globalThis.TW_CREW?.[this.np] || CREW[this.home ? 1 : this.np]; this.events = []; this.tail = 0; this.t = 0; this.nid = 1;
     this.phase = 'build'; this.wave = 0; this.waves = this.mode === 'night' ? [] : this.mis.waves; this.tide = this.waveDef(0)[0]; this.water = this.map.tide[this.tide]; this.phaseT = 0; this.over = null;
     this.lampMax = this.mis.lampHp; this.lamp = { x: this.map.lamp[0], z: this.map.lamp[1], y: this.g.h(...this.map.lamp), hp: this.lampMax, r: 2.15, h: 4.6, hit: 0 };
     this.enemies = []; this.allies = []; this.towers = []; this.shots = []; this.zones = []; this.picks = []; this.queue = []; this.links = []; this.rigMax = this.mis.rig + 8 * (this.np - 1); this.rig = 0; this.total = 0; this.dead = 0; this.boss = null;
@@ -25,6 +25,7 @@ export class World {
   cnt(k, n = 1) { this.counts[k] = (this.counts[k] || 0) + n; }
   _colliders() { // scenery footprints on a coarse grid
     const C = []; for (const p of this.map.props) { const c = Math.cos(p.yaw), s = Math.sin(p.yaw), y0 = p.y ?? this.g.h(p.x, p.z), hh = p.hgt || 3 * p.s; if (p.float || p.far) continue; if (p.box) C.push({ x: p.x, z: p.z, hx: p.box[0] * p.s, hz: p.box[1] * p.s, c, s, r: hyp(...p.box) * p.s, y0, y1: y0 + hh }); else if (p.c) C.push({ x: p.x, z: p.z, r: p.c, y0, y1: y0 + hh }); if (p.col) for (const [dx, dz, r] of p.col) C.push({ x: p.x + dx * c + dz * s, z: p.z - dx * s + dz * c, r, y0, y1: y0 + 6 }); }
+    if (this.home) for (const k in this.map.spots?.folk || {}) { const [x, z] = this.map.spots.folk[k], y = this.g.h(x, z); C.push({ x, z, r: 0.42, y0: y, y1: y + 2 }); }
     this.cols = C; this.cg = new Map(); for (const c of C) for (let i = Math.floor((c.x - c.r - 1) / 4); i <= Math.floor((c.x + c.r + 1) / 4); i++) for (let j = Math.floor((c.z - c.r - 1) / 4); j <= Math.floor((c.z + c.r + 1) / 4); j++) { const k = i * 1000 + j; if (!this.cg.has(k)) this.cg.set(k, []); this.cg.get(k).push(c); }
   }
   _lanes() { this.lanes = this.map.lanes.map((l) => { const n = [0]; for (let i = 1; i < l.pts.length; i++) n.push(n[i - 1] + hyp(l.pts[i][0] - l.pts[i - 1][0], l.pts[i][1] - l.pts[i - 1][1])); return { ...l, cum: n, len: n[n.length - 1] }; }); this.air = this.map.fly.map((p, i) => { const pts = [p, [this.lamp.x, this.lamp.z]], L = hyp(p[0] - this.lamp.x, p[1] - this.lamp.z); return { id: 'air' + i, pts, cum: [0, L], len: L, w: 6, air: 1 }; }); }
@@ -38,8 +39,8 @@ export class World {
     } return this.waves[i];
   }
   get hpK() { return this.diff.hp * this.mk; }
-  get dmgK() { return this.diff.dmg * Math.sqrt(this.mk) * (1 + 0.05 * this.wave) * this.fury; }
-  get lampK() { return this.diff.lamp * Math.sqrt(this.mk) * (1 + 0.05 * this.wave) * this.fury; }
+  get dmgK() { return this.diff.dmg * this.crew.dmg * Math.sqrt(this.mk) * (1 + 0.05 * this.wave) * this.fury; }
+  get lampK() { return this.diff.lamp * this.crew.lamp * Math.sqrt(this.mk) * (1 + 0.05 * this.wave) * this.fury; }
   get fury() { return this.phase === 'wave' ? 1 + Math.max(0, this.phaseT - 270) / 40 : 1; } // a wave that drags on turns on the lamp, so nobody is stuck in a fight they can neither win nor lose
   get lastWave() { return this.mode === 'night' ? 1e9 : this.waves.length - 1; }
   _forecast() { // which lanes the coming wave will use, and how much of it

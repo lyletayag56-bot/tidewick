@@ -87,6 +87,8 @@ export const ENEMIES = {
 };
 // hordes: n more bodies, each with hp, dmg and pay scaled to match
 export const HORDE = { light: { n: 2, hp: 0.62, dmg: 0.62, pay: 0.5 }, mid: { n: 1.35, hp: 0.85, dmg: 0.85, pay: 0.74 }, big: { n: 1, hp: 1, dmg: 1, pay: 1 } };
+// Two or more Keepers meet more Murk, tougher and harder-hitting: how many come, their health, a boss's health, their blows on people and contraptions, and on the lamp.
+export const CREW = [null, { n: 1, hp: 1, boss: 1, dmg: 1, lamp: 1 }, { n: 2, hp: 1.45, boss: 1.8, dmg: 1.4, lamp: 1.1 }, { n: 2.7, hp: 1.65, boss: 2.4, dmg: 1.5, lamp: 1.15 }, { n: 3.3, hp: 1.85, boss: 3, dmg: 1.6, lamp: 1.2 }];
 export const classOf = (d) => d.light ? HORDE.light : d.big || d.boss || d.still ? HORDE.big : HORDE.mid;
 // waves: [tide, {enemy: count}, lanes that may be used]
 export const MISSIONS = {

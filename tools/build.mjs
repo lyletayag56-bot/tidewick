@@ -6,7 +6,7 @@ const iconKey = createHash('sha1').update([ 'dist/assets.bin.gz', 'src/ui/bake.j
 const bundle = async (im) => (await esbuild.build({ entryPoints: [R('src/main.js')], bundle: true, write: false, format: 'iife', minify: !dev, target: 'es2022', legalComments: 'none', logLevel: 'error', plugins: [{ name: 'baked', setup(b) { b.onResolve({ filter: /^baked-icons$/ }, () => ({ path: 'baked-icons', namespace: 'baked' })); b.onLoad({ filter: /.*/, namespace: 'baked' }, () => ({ contents: JSON.stringify(im), loader: 'json' })); } }] })).outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const font = (fam, w, f) => `@font-face{font-family:"${fam}";font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${fs.readFileSync(R('assets/fonts/' + f)).toString('base64')}) format("woff2")}`;
 const css = [font('Sansita', 900, 'sansita-latin-900-normal.woff2'), font('Alegreya Sans', 500, 'alegreya-sans-latin-500-normal.woff2'), font('Alegreya Sans', 700, 'alegreya-sans-latin-700-normal.woff2'), font('Alegreya Sans', 800, 'alegreya-sans-latin-800-normal.woff2'), fs.readFileSync(R('src/ui/style.css'), 'utf8')].join('\n');
-const page = (js) => `<!DOCTYPE html>
+const page = (js, own) => `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -22,11 +22,12 @@ ${css}
 <div id="ui"></div>
 <div id="load"><h1>Tidewick</h1><b>Hauling in the nets</b><div><i></i></div></div>
 <script type="text/plain" id="assets">${fs.readFileSync(R('dist/assets.bin.gz')).toString('base64')}</script>
-<script id="game">
+${own ? '<script>window.TW_OWNER = 1;</script>\n' : ''}<script id="game">
 ${js}
 </script>
 </body>
 </html>
 `;
 if (icons().key !== iconKey && (!dev || !icons().key)) { const { bake } = await import('./icons.mjs'), tmp = R('dist/icons-page.html'); fs.writeFileSync(tmp, page(await bundle({}))); try { fs.writeFileSync(iconFile, JSON.stringify({ key: iconKey, im: await bake(tmp) })); console.log('drew the portraits'); } catch (e) { if (!/playwright|executable/i.test(e.message)) throw e; console.log('no Playwright browser here: keeping the portraits there are, or letting the game draw its own at start-up'); } finally { fs.rmSync(tmp, { force: true }); } }
-const js = await bundle(icons().im), html = page(js); fs.writeFileSync(R('dist/index.html'), html); console.log(`dist/index.html ${(html.length / 1048576).toFixed(2)} MB (js ${(js.length / 1024).toFixed(0)} KB${icons().key !== iconKey ? ', older portraits' : ''})`);
+// dist/index.html is the game; dist/owner.html is the same game with the tester's board, for the owner's private page only
+const js = await bundle(icons().im), html = page(js); fs.writeFileSync(R('dist/index.html'), html); fs.writeFileSync(R('dist/owner.html'), page(js, 1)); console.log(`dist/index.html ${(html.length / 1048576).toFixed(2)} MB (js ${(js.length / 1024).toFixed(0)} KB${icons().key !== iconKey ? ', older portraits' : ''})`);

@@ -1,8 +1,8 @@
 // The save: hero levels, talents, gear, pets, logbook. Plus derived stats and item generation.
 import { GLASS, SOCKETS, TOWERS, HEROES, HERO_IDS, STATS, RARITY, SLOTS, BASES, PERKS, TALENTS, PETS, QUESTS, MAP_IDS, DIFFS, MISSIONS, xpNeed, MAXLVL } from './data.js'; import { SETS, DYES, lookKey } from './looks.js';
 let uid = 1;
-export const newProfile = () => ({ v: 1, pearls: 150, heroes: Object.fromEntries(HERO_IDS.map((h) => [h, { lvl: 1, xp: 0, tal: {}, gear: {}, pet: 'puffin' }])), bag: [], glass: [], fit: {}, pets: ['puffin'], unlocked: ['quay'], best: {}, counts: {}, claimed: [], tips: {}, last: [...HERO_IDS], looks: { own: [], on: {}, dyes: [], dye: {}, free: 1 }, set: { music: 0.6, sfx: 0.8, sens: 1, invert: false, shake: 1, quality: 'auto', split: 'auto', numbers: true, auto: true } });
-export function load(raw) { const d = newProfile(); try { const p = JSON.parse(raw); if (!p || p.v !== 1) return d; const o = { ...d, ...p, set: { ...d.set, ...p.set }, heroes: { ...d.heroes, ...p.heroes }, looks: { ...d.looks, ...p.looks } }; o.bag = (p.bag || []).filter((i) => i && SLOTS[i.slot]); for (const i of o.bag) uid = Math.max(uid, i.id + 1); o.glass = (p.glass || []).filter((g) => g && GLASS[g.k]); o.fit = p.fit || {}; for (const g of o.glass) uid = Math.max(uid, g.id + 1); for (const h of HERO_IDS) for (const s in o.heroes[h].gear) uid = Math.max(uid, (o.heroes[h].gear[s]?.id || 0) + 1); return o; } catch { return d; } }
+export const newProfile = () => ({ v: 1, pearls: 150, heroes: Object.fromEntries(HERO_IDS.map((h) => [h, { lvl: 1, xp: 0, tal: {}, gear: {}, pet: 'puffin' }])), bag: [], glass: [], fit: {}, pets: ['puffin'], unlocked: ['quay'], best: {}, counts: {}, claimed: [], tips: {}, last: [...HERO_IDS], looks: { own: [], on: {}, dyes: [], dye: {}, free: 1 }, story: { i: 0, on: false }, set: { music: 0.6, sfx: 0.8, sens: 1, invert: false, shake: 1, quality: 'auto', split: 'auto', numbers: true, auto: true } });
+export function load(raw) { const d = newProfile(); try { const p = JSON.parse(raw); if (!p || p.v !== 1) return d; const o = { ...d, ...p, set: { ...d.set, ...p.set }, heroes: { ...d.heroes, ...p.heroes }, looks: { ...d.looks, ...p.looks }, story: { ...d.story, ...p.story } }; o.bag = (p.bag || []).filter((i) => i && SLOTS[i.slot]); for (const i of o.bag) uid = Math.max(uid, i.id + 1); o.glass = (p.glass || []).filter((g) => g && GLASS[g.k]); o.fit = p.fit || {}; for (const g of o.glass) uid = Math.max(uid, g.id + 1); for (const h of HERO_IDS) for (const s in o.heroes[h].gear) uid = Math.max(uid, (o.heroes[h].gear[s]?.id || 0) + 1); return o; } catch { return d; } }
 
 const pick = (a, r = Math.random) => a[Math.floor(r() * a.length)];
 // ---- item strength ----
@@ -41,6 +41,12 @@ export const lookOf = (p, h) => { const L = p.looks; return lookKey(h, ownsLook(
 export const lookCost = (p, set) => p.looks.free > 0 ? 0 : SETS[set].cost; // the first outfit is on the house
 export function wearLook(p, h, set) { if (!ownsLook(p, h, set)) { const c = lookCost(p, set); if (p.pearls < c) return false; if (p.looks.free > 0) p.looks.free--; p.pearls -= c; p.looks.own.push(lookKey(h, set)); } p.looks.on[h] = set || ''; return true; }
 export function wearDye(p, h, d) { if (!ownsDye(p, d)) { if (p.pearls < DYES[d].cost) return false; p.pearls -= DYES[d].cost; p.looks.dyes.push(d); } p.looks.dye[h] = d || ''; return true; }
+
+// what it takes to walk away in this outfit and dye, and the price of the rest of a set for the whole crew (the free one counts once)
+export const lookDue = (p, h, set, d) => (ownsLook(p, h, set) ? 0 : lookCost(p, set)) + (ownsDye(p, d) ? 0 : DYES[d].cost);
+export const setMissing = (p, set) => HERO_IDS.filter((h) => !ownsLook(p, h, set));
+export const setDue = (p, set) => Math.max(0, setMissing(p, set).length - p.looks.free) * SETS[set].cost;
+export function wearSet(p, set) { if (set && p.pearls < setDue(p, set)) return false; for (const h of HERO_IDS) wearLook(p, h, set); return true; }
 
 // ---- sea-glass ----
 export function rollGlass({ tier = 0, luck = 0, atLeast = 0 }) { const lo = Math.min(5, Math.max(floorOf(tier), atLeast)), k = luckK(luck), w = DIFFS[tier].odds.map((v, i) => i < lo ? 0 : (v || (i === lo ? 1 : 0)) * k ** i); let t = Math.random() * w.reduce((a, b) => a + b, 0), q = lo; while (q < 6 && t > w[q]) t -= w[q++]; while (!w[q] && q > lo) q--; const kind = pick(Object.keys(GLASS)), G = GLASS[kind], v = Math.min(G.cap, G.base * (1 + 0.35 * q) * (1 + 0.18 * tier) * (0.88 + Math.random() * 0.24)); return { id: uid++, slot: 'glass', k: kind, q, t: tier, v: +v.toPrecision(3), name: G.name, nu: 1 }; }
