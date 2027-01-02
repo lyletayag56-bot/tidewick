@@ -296,13 +296,23 @@ export function compact(I, nv) { // vertex-cache optimise and drop unused vertic
   const J = new Uint32Array(I); const [remap, count] = MeshoptEncoder.reorderMesh(J, true, true); return [J, remap, count];
 }
 
+// Dyes. A figure may name the colours that can be dyed: { a: main cloth, b: second cloth, c: trim, g: glow }, each a list of its hex colours with the
+// one the dye is measured against first. Every vertex then knows which slot it belongs to (0 none, 1 to 4), by the nearest colour its part is painted with.
+const SLOT = { a: 1, b: 2, c: 3, g: 4 }, near = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+function dyer(s, p) {
+  const dy = s.o.dye; if (!dy) return null; if (p.o.dye !== undefined) { const k = SLOT[p.o.dye] || 0; return () => k; }
+  const all = Object.keys(dy).flatMap((k) => dy[k].map((h) => [hex(h), SLOT[k]])), slot = (c) => all.find(([h]) => near(h, c) < 1e-5)?.[1] || 0; if (p.o.em > 0.4 && slot(p.col) === 4) return () => 4;
+  const L = [p.col, ...p.prims.filter((q) => q.col).map((q) => q.col)].map((c) => [c, slot(c)]); if (p.o.g2) L.push([hex(p.o.g2[2]), slot(hex(p.o.g2[2])) || L[0][1]]); if (p.o.cf) L.push(...all); if (L.every((q) => q[1] === L[0][1])) return () => L[0][1];
+  return (c) => { let b = 9, k = 0; for (const [h, q] of L) { const d = near(h, c); if (d < b) { b = d; k = q; } } return k; };
+}
 export function buildSculpt(s) {
-  const S = s.o.size, out = { P: [], N: [], C: [], B: [], E: [], I: [], L: [] };
+  const S = s.o.size, out = { P: [], N: [], C: [], B: [], E: [], I: [], L: [], D: [] };
   const full = (x, y, z) => { let d = s.o.ground ? y + 0.002 * S : 1e9; for (const p of s.parts) { if (p.o.noao || !p.prims.length) continue; if (p._lo && (x < p._lo[0] - d || y < p._lo[1] - d || z < p._lo[2] - d || x > p._hi[0] + d || y > p._hi[1] + d || z > p._hi[2] + d)) continue; const e = p.dist(x, y, z); if (e < d) d = e; } return d; };
   for (const p of s.parts) [p._lo, p._hi] = p.bounds();
   let base = 0;
   for (const p of s.parts) {
-    if (p.raws) { const put = (m, L) => { const n = m.P.length / 3, b = m.bone === undefined ? s.boneIndex(p.o.bone) : s.boneIndex(m.bone); for (let i = 0; i < n; i++) { out.P.push(m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2], m.S ? m.S[i] : 0); out.N.push(m.N[i * 3], m.N[i * 3 + 1], m.N[i * 3 + 2], p.o.em); out.C.push(m.C[i * 3], m.C[i * 3 + 1], m.C[i * 3 + 2], m.A ? m.A[i] : 1); out.B.push(b, 0, 0, (p.o.tint ? 16 : 0)); if (m.U && m.U[i * 2] >= 0) out.E.push(p.mat | 64, Math.round(p.rough * 255), Math.round(m.U[i * 2] * 255), Math.round(m.U[i * 2 + 1] * 255)); else out.E.push(p.mat, Math.round(p.rough * 255), Math.round(p.me * 255), 128); } for (const j of m.I) L.push(j + base); base += n; }; for (const m of p.raws) { const b0 = base; put(m, out.I); if (!p.rawl && !p.o.nolod) for (const j of m.I) out.L.push(j + b0); } for (const m of p.rawl || []) put(m, out.L); if (!p.prims.length) continue; }
+    const dye = dyer(s, p);
+    if (p.raws) { const put = (m, L) => { const n = m.P.length / 3, b = m.bone === undefined ? s.boneIndex(p.o.bone) : s.boneIndex(m.bone); for (let i = 0; i < n; i++) { out.P.push(m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2], m.S ? m.S[i] : 0); out.N.push(m.N[i * 3], m.N[i * 3 + 1], m.N[i * 3 + 2], p.o.em); out.C.push(m.C[i * 3], m.C[i * 3 + 1], m.C[i * 3 + 2], m.A ? m.A[i] : 1); out.D.push(dye ? dye([m.C[i * 3], m.C[i * 3 + 1], m.C[i * 3 + 2]]) : 0); out.B.push(b, 0, 0, (p.o.tint ? 16 : 0)); if (m.U && m.U[i * 2] >= 0) out.E.push(p.mat | 64, Math.round(p.rough * 255), Math.round(m.U[i * 2] * 255), Math.round(m.U[i * 2 + 1] * 255)); else out.E.push(p.mat, Math.round(p.rough * 255), Math.round(p.me * 255), 128); } for (const j of m.I) L.push(j + base); base += n; }; for (const m of p.raws) { const b0 = base; put(m, out.I); if (!p.rawl && !p.o.nolod) for (const j of m.I) out.L.push(j + b0); } for (const m of p.rawl || []) put(m, out.L); if (!p.prims.length) continue; }
     const [lo, hi] = [p._lo, p._hi], ext = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
     let h = p.o.res || (p.o.shell ? p.o.shell * 0.62 : 0) || clamp(ext / 46, S * 0.0035, S * 0.022) / s.o.detail;
     if (!p.o.res && !p.o.shell) { let th = 1e9; for (const q of p.prims) if (q.op === 'add') th = Math.min(th, q.th); const vol = (hi[0] - lo[0]) * (hi[1] - lo[1]) * (hi[2] - lo[2]); h = Math.max(Math.min(h, th * 0.5), S * 0.0015, Math.cbrt(vol / 9e6)); }
@@ -311,7 +321,7 @@ export function buildSculpt(s) {
     if (!I.length) { console.warn(`${s.name}: empty part ${p.col}`); continue; }
     const nv = P.length / 3, e = h * 0.6, CV = new Float32Array(nv), dm3 = [0, 1, 2].map((i) => hi[i] - lo[i]), axm = p.o.ax ?? (dm3[0] > dm3[1] * 1.6 && dm3[0] > dm3[2] ? 1 : dm3[2] > dm3[1] * 1.6 ? 2 : 0);
     const A = new Float32Array(nv * 7); // normal, colour, bone id mix
-    const N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), BW = new Array(nv);
+    const N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), BW = new Array(nv), DS = dye ? new Uint8Array(nv) : null;
     for (let i = 0; i < nv; i++) {
       const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
       const n = gradAt(dist, x, y, z, e); N.set(n, i * 3);
@@ -328,7 +338,7 @@ export function buildSculpt(s) {
       c = c.map((v) => v / wt);
       p.prims.forEach((q) => { if (q.op === 'paint') { const d = q.f(x, y, z), t = clamp(0.5 - d / q.soft, 0, 1); if (t > 0) c = mixc(c, q.col, t); } });
       if (p.o.g2) { const [y0, y1, c2] = p.o.g2, t = clamp((y - y0) / (y1 - y0), 0, 1); c = mixc(c, hex(c2), t * t * (3 - 2 * t)); }
-      if (p.o.cf) c = p.o.cf(x, y, z, c, n) || c;
+      if (p.o.cf) c = p.o.cf(x, y, z, c, n) || c; if (DS) DS[i] = dye(c);
       const cn = p.o.cn ?? 0.06; if (cn) { const f = 3.2 / S; const v = 1 + cn * (fbm3(x * f + 9, y * f, z * f + 4, 2) * 2); c = c.map((u) => u * v); }
       // convex edges catch light, creases go dark: reads as hand painting
       const L = (dist(x + e, y, z) + dist(x - e, y, z) + dist(x, y + e, z) + dist(x, y - e, z) + dist(x, y, z + e) + dist(x, y, z - e) - 6 * dist(x, y, z)) / (e * e);
@@ -352,7 +362,7 @@ export function buildSculpt(s) {
       const i = inv[v], x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], n = [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]];
       np.set([x, y, z], v * 3);
       const ao = p.o.em > 0.6 ? 1 : aoAt(full, x, y, z, n, S, p.o.ao ?? 1);
-      out.P.push(x, y, z, typeof p.o.sw === 'function' ? p.o.sw(x, y, z) : p.o.sw); out.N.push(...n, p.o.em); out.C.push(C[i * 3], C[i * 3 + 1], C[i * 3 + 2], ao);
+      out.P.push(x, y, z, typeof p.o.sw === 'function' ? p.o.sw(x, y, z) : p.o.sw); out.N.push(...n, p.o.em); out.C.push(C[i * 3], C[i * 3 + 1], C[i * 3 + 2], ao); out.D.push(DS ? DS[i] : 0);
       out.E.push(p.mat | (axm << 4), Math.round(p.rough * 255), Math.round(p.me * 255), Math.round((CV[i] * 0.5 + 0.5) * 255)); out.B.push(BW[i][0], BW[i][1], Math.round(BW[i][2] * 255), Math.round(clamp(p.o.gl, 0, 1) * 15) | (p.o.tint ? 16 : 0) | (Math.round(clamp(p.o.ol, 0, 1) * 7) << 5));
     }
     if (process.env.STAT) (out.stat ||= []).push([J.length / 3, p.col.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join(''), MATS[p.mat], +h.toFixed(4)]);
@@ -360,5 +370,5 @@ export function buildSculpt(s) {
     if (!lodI) { const L1 = simplify(np, J, null, 0, null, S * 0.0075); for (const j of L1) out.L.push(j + base); }
     base += cnt;
   }
-  return { name: s.name, bones: s.bones, pts: s.pts, size: S, P: new Float32Array(out.P), N: out.N, C: out.C, B: out.B, E: out.E, I: out.I, L: out.L, stat: out.stat, x: s.o.two || s.parts.some((p) => p.raws) ? { two: 1, ...(s.parts.some((p) => p.raws?.some((m) => m.U?.some((u) => u >= 0))) ? { leaf: 1 } : {}) } : undefined };
+  return { name: s.name, bones: s.bones, pts: s.pts, size: S, P: new Float32Array(out.P), N: out.N, C: out.C, B: out.B, E: out.E, I: out.I, L: out.L, stat: out.stat, ...(s.o.dye ? { D: out.D, dye: Object.fromEntries(Object.entries(s.o.dye).map(([k, L]) => [k, L[0]])) } : {}), x: s.o.two || s.parts.some((p) => p.raws) ? { two: 1, ...(s.parts.some((p) => p.raws?.some((m) => m.U?.some((u) => u >= 0))) ? { leaf: 1 } : {}) } : undefined };
 }

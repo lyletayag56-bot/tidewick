@@ -4,7 +4,7 @@ import { Sculpt } from '../sdf.mjs';
 import { SIDES, rig, fist, visage, boots, crease, adds, lump, key, noise3, sm, hex, mixc, frame, hit, girth, cloth, stamp } from '../figure.mjs';
 const { sin, cos, abs, PI, atan2, hypot, max, min, pow } = Math;
 export default () => {
-  const s = rig(new Sculpt('tansy', { size: 1.55, detail: 1.05, e: 1.25, src: stamp(import.meta.url) }), { hip: 0.61, chest: 0.73, neck: 0.98, sh: [0.175, 0.905], el: [0.305, 0.72], hd: [0.38, 0.54, 0.06], th: [0.095, 0.59], kn: [0.11, 0.33] });
+  const s = rig(new Sculpt('tansy', { size: 1.55, detail: 1.05, e: 1.25, src: stamp(import.meta.url), dye: { a: ['#ff5640', '#c22f3c'], b: ['#2c2433'], c: ['#f4b845'], g: ['#ffb030', '#ffd25a', '#ff6a14', '#ffb02e', '#ff9a2a', '#ff4a1c', '#ffb238'] } }), { hip: 0.61, chest: 0.73, neck: 0.98, sh: [0.175, 0.905], el: [0.305, 0.72], hd: [0.38, 0.54, 0.06], th: [0.095, 0.59], kn: [0.11, 0.33] });
   s.bone('skirt', 'hips', [0, 0.68, -0.06]).bone('tail1', 'head', [0, 1.40, -0.10]).bone('tail2', 'tail1', [0, 1.62, -0.17]);
   const COR = '#ff5640', DCOR = '#c22f3c', SOOT = '#2c2433', BR = '#f4b845', CRM = '#ffe8c2', SKIN = '#f3b893', HAIR = '#c93d16', MET = { mat: 'metal', me: 0.58 }, CL = { mat: 'cloth', gl: 0.28 };
   const ramp = [[1, 0.94, 0.56], [1, 0.60, 0.10], [1, 0.26, 0.04], [0.90, 0.08, 0.05]], fire = (y0, y1) => key((x, y, z) => { const a = atan2(x, z + 0.15), h = (y - y0) / (y1 - y0), t = min(2.999, max(0, (h * 0.95 + 0.42 * noise3(cos(a) * 2.3 + 5, y * 4.5, sin(a) * 2.3) + 0.14 * sin(a * 6 + y * 16)) * 3)), i = Math.floor(t); return mixc(ramp[i], ramp[i + 1], sm(0.15, 0.85, t - i)); }, y0, y1);

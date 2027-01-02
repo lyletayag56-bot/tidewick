@@ -6,3 +6,5 @@ dist/icons-page.html
 site/
 .DS_Store
 *.log
+# one figure at a time, for tools/try.mjs
+dist/solo.bin.gz

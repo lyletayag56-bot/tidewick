@@ -6,7 +6,7 @@ export async function buildMaps(pk, cacheDir) {
   const sdf = fs.readFileSync(path.join(here, '../sdf.mjs'), 'utf8'), cut = (a, b) => sdf.slice(sdf.indexOf(a), sdf.indexOf(b)), common = fs.readFileSync(path.join(here, 'lib.mjs'), 'utf8') + cut('// Value noise', 'class Part') + cut('// Surface nets', 'const DIRS') + cut('export function simplify', 'export function buildSculpt'), out = []; // only the meshing code matters to a map
   const jobs = IDS.filter((id) => fs.existsSync(path.join(here, id + '.mjs'))).map((id) => [id, path.join(cacheDir, `map-${id}-` + createHash('sha1').update(common).update(fs.readFileSync(path.join(here, id + '.mjs'))).digest('hex').slice(0, 16))]);
   await Promise.all(jobs.filter(([, f]) => !fs.existsSync(f)).map(([id, f]) => new Promise((res, rej) => { const w = new Worker(fileURLToPath(import.meta.url)); w.postMessage([id, f]); w.on('message', (m) => { console.log(m); w.terminate(); res(); }); w.on('error', rej); })));
-  for (const [id, f] of jobs) { const { def, r } = v8.deserialize(fs.readFileSync(f)); out.push({ ...def, id, mesh: packModel(pk, r.out), G: pk.ints(r.G, 1, 16), K: pk.ints(r.K, 1, 8), gw: r.gw, gh: r.gh, gs: r.GS }); }
+  for (const [id, f] of jobs) { const { def, r } = v8.deserialize(fs.readFileSync(f)); out.push({ ...def, id, mesh: packModel(pk, r.out, true), G: pk.ints(r.G, 1, 16), K: pk.ints(r.K, 1, 8), gw: r.gw, gh: r.gh, gs: r.GS }); }
   return out;
 }
 if (!isMainThread) parentPort.on('message', async ([id, f]) => {

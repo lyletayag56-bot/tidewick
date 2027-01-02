@@ -4,7 +4,7 @@ import { Sculpt } from '../sdf.mjs';
 import { SIDES, rig, fist, visage, braid, boots, crease, drape, adds, lump, key, noise3, sm, hex, mixc, frame, hit, girth, links, rune, cloth, stamp } from '../figure.mjs';
 const { sin, cos, abs, PI, atan2, hypot, max, min, pow } = Math;
 export default () => {
-  const s = rig(new Sculpt('brigg', { size: 2, detail: 1.05, e: 1.3, src: stamp(import.meta.url) }), { hip: 0.94, chest: 1.12, neck: 1.58, sh: [0.37, 1.45], el: [0.57, 1.16], hd: [0.685, 0.87, 0.06], th: [0.17, 0.9], kn: [0.205, 0.5] });
+  const s = rig(new Sculpt('brigg', { size: 2, detail: 1.05, e: 1.3, src: stamp(import.meta.url), dye: { a: ['#243f80', '#1a2450'], b: ['#ffc22e'], c: ['#f2b93a'], g: ['#ffb321', '#ff3c08'] } }), { hip: 0.94, chest: 1.12, neck: 1.58, sh: [0.37, 1.45], el: [0.57, 1.16], hd: [0.685, 0.87, 0.06], th: [0.17, 0.9], kn: [0.205, 0.5] });
   s.bone('skirt', 'hips', [0, 1.0, -0.12]).bone('tail1', 'head', [0, 1.62, -0.24]).bone('tail2', 'tail1', [0, 1.12, -0.50]);
   const COAT = '#243f80', DEEP = '#1a2450', YEL = '#ffc22e', GOLD = '#f2b93a', IRON = '#6078b4', EDGE = '#dfe9ff', SIL = '#b9c5e0', SKIN = '#e0a07a', DARK = '#2a2440', CRM = '#f3ead2', HOT = '#ffb321', MET = { mat: 'metal', me: 0.58 }, CL = { mat: 'cloth', gl: 0.30 };
   const hot = key((x, y, z) => mixc([1, 0.50, 0.08], [1, 0.84, 0.36], sm(-0.45, 0.45, noise3(x * 13, y * 13, z * 13) + 0.4 * noise3(x * 29, y * 29, z * 29))), 1), scuff = key((x, y, z, c) => mixc(c, [0.25, 0.30, 0.48], sm(0.15, 0.55, noise3(x * 7 + 3, y * 7, z * 7)) * 0.45), 2);

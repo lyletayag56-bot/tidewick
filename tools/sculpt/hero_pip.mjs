@@ -4,7 +4,7 @@ import { Sculpt } from '../sdf.mjs';
 import { SIDES, rig, fist, visage, crease, drape, adds, lump, key, noise3, sm, hex, mixc, frame, hit, girth, aim, ribbon, stamp } from '../figure.mjs';
 const { sin, cos, abs, PI, atan2, hypot, max, min, pow } = Math;
 export default () => {
-  const s = rig(new Sculpt('pip', { size: 1.65, detail: 1.05, e: 1.25, src: stamp(import.meta.url) }), { hip: 0.78, chest: 0.9, neck: 1.19, sh: [0.185, 1.12], el: [0.33, 0.92], hd: [0.425, 0.73, 0.05], th: [0.095, 0.76], kn: [0.115, 0.42] });
+  const s = rig(new Sculpt('pip', { size: 1.65, detail: 1.05, e: 1.25, src: stamp(import.meta.url), dye: { a: ['#ff4327'], b: ['#3a3eb4', '#262763'], c: ['#f6bd45'], g: ['#ff6f9c', '#ffb0c4'] } }), { hip: 0.78, chest: 0.9, neck: 1.19, sh: [0.185, 1.12], el: [0.33, 0.92], hd: [0.425, 0.73, 0.05], th: [0.095, 0.76], kn: [0.115, 0.42] });
   s.bone('tail1', 'chest', [0, 1.20, -0.12]).bone('tail2', 'tail1', [0.10, 1.10, -0.46]).bone('tail3', 'tail2', [0.16, 0.97, -0.80]).bone('kite', 'chest', [0, 1.05, -0.19]);
   const VER = '#ff4327', WH = '#fff3de', IND = '#3a3eb4', DK = '#262763', GOLD = '#f6bd45', SKIN = '#b0693f', HAIR = '#fff6e0', GLOW = '#ff6f9c', MET = { mat: 'metal', me: 0.58 }, CL = { mat: 'cloth', gl: 0.25 }, EM = { em: 1, cn: 0, edge: 0, noao: 1 };
   const gl = s.part(GLOW, { ...EM, bone: 'kite', k: 0.004, err: 0.003, cf: key((x, y, z) => mixc([1, 0.20, 0.44], [1, 0.60, 0.68], sm(-0.3, 0.4, noise3(x * 7, y * 7, z * 7))), 1) }), gd = s.part(GOLD, { ...MET, gl: 0.88, nolod: 1, noao: 1 });
